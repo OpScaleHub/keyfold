@@ -17,3 +17,5 @@ keywords:
   - gitops
 maintainers:
   - name: OpScaleHub
+annotations:
+  artifacthub.io/license: Apache-2.0

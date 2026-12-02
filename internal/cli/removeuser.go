@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/OpScaleHub/keyfold/internal/config"
 )
@@ -22,18 +23,20 @@ func (c *Context) RemoveUser(recipient string) (*RemoveUserResult, error) {
 	if c.Config.KeyBackend != "gpg" {
 		return nil, fmt.Errorf("removeuser: only supported with key_backend: gpg")
 	}
-	idx := -1
-	for i, r := range c.Config.GPGRecipients {
-		if r == recipient {
-			idx = i
-			break
+	// Remove every case-variant of the fingerprint: a lowercase duplicate
+	// left behind would silently keep the "removed" key as a recipient.
+	var updated []string
+	found := false
+	for _, r := range c.Config.GPGRecipients {
+		if strings.EqualFold(r, recipient) {
+			found = true
+			continue
 		}
+		updated = append(updated, r)
 	}
-	if idx == -1 {
+	if !found {
 		return nil, fmt.Errorf("removeuser: %q is not a configured recipient", recipient)
 	}
-
-	updated := append(append([]string{}, c.Config.GPGRecipients[:idx]...), c.Config.GPGRecipients[idx+1:]...)
 	if len(updated) == 0 {
 		return nil, fmt.Errorf("removeuser: refusing to remove the last recipient (would leave the repo undecryptable by anyone)")
 	}

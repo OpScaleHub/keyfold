@@ -6,6 +6,7 @@ package keybackend
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -72,6 +73,30 @@ func resolveConfined(repoRoot, ref string) (string, error) {
 	root := filepath.Clean(repoRoot)
 	if joined != root && !strings.HasPrefix(joined, root+string(filepath.Separator)) {
 		return "", fmt.Errorf("key_source %q escapes the repository root", ref)
+	}
+	// The check above is lexical; a committed symlink anywhere along the
+	// path would still redirect reads/writes of key material outside the
+	// repo, so refuse any existing component that is a symlink.
+	rel, err := filepath.Rel(root, joined)
+	if err != nil {
+		return "", fmt.Errorf("key_source %q: %w", ref, err)
+	}
+	cur := root
+	for _, part := range strings.Split(rel, string(filepath.Separator)) {
+		if part == "." || part == "" {
+			continue
+		}
+		cur = filepath.Join(cur, part)
+		fi, err := os.Lstat(cur)
+		if os.IsNotExist(err) {
+			break // the rest does not exist yet (Generate creates it)
+		}
+		if err != nil {
+			return "", fmt.Errorf("key_source %q: %w", ref, err)
+		}
+		if fi.Mode()&os.ModeSymlink != 0 {
+			return "", fmt.Errorf("key_source %q: %s is a symlink -- refusing to follow it for key material", ref, cur)
+		}
 	}
 	return joined, nil
 }

@@ -159,7 +159,21 @@ func (c *Context) HookPrePush(stdin io.Reader) error {
 		if gitutil.IsZeroOID(u.localOID) {
 			continue // ref deletion: nothing new is being pushed
 		}
-		revs, err := gitutil.RevList(c.RepoRoot, u.remoteOID, u.localOID)
+		// remoteOID comes from the remote; don't let it pick the range. A
+		// value that is not a commit we already have (or one that is not an
+		// ancestor of what we push) falls back to scanning everything not
+		// already on any remote-tracking ref.
+		base := u.remoteOID
+		if !gitutil.IsZeroOID(base) && !gitutil.IsAncestorCommit(c.RepoRoot, base, u.localOID) {
+			base = ""
+		}
+		var revs []string
+		var err error
+		if base == "" {
+			revs, err = gitutil.RevListNotOnRemotes(c.RepoRoot, u.localOID)
+		} else {
+			revs, err = gitutil.RevList(c.RepoRoot, base, u.localOID)
+		}
 		if err != nil {
 			return err
 		}

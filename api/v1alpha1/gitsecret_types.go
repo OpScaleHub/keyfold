@@ -43,6 +43,7 @@ type GitSecretSpec struct {
 	// replaces this one field: EncryptedData is never re-encrypted, the
 	// same cheap-rewrap property keybackend.GPGBackend already relies on
 	// for whole-repo files.
+	// +kubebuilder:validation:MaxLength=65536
 	EncryptedKey string `json:"encryptedKey"`
 
 	// Recipients lists the full GPG fingerprints EncryptedKey is wrapped

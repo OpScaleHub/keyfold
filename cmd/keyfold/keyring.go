@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	sigsyaml "sigs.k8s.io/yaml"
@@ -41,17 +42,39 @@ type keyringFileEntry struct {
 // loadKeyring reads a keyring from a local path or an http(s):// URL and
 // returns its fingerprints (validated) and any roles keyed by upper-case
 // fingerprint. A keyring is public data (fingerprints + roles, no key
-// material), so an https URL -- a raw file in the repo host, or a
-// controller endpoint -- is a fine source; plain http is allowed too but
-// the caller still needs each recipient's public key in their local
-// keyring to actually seal, so a tampered keyring fails closed at seal
-// time rather than leaking anything.
+// material), but it decides who a content key is sealed to -- and it may
+// embed publicKey blocks that are imported for sealing -- so its integrity
+// matters: only https:// is accepted, redirects may not leave the original
+// scheme and host, and each URL is fetched once per run so every step of
+// one invocation sees the same bytes.
 func readKeyringBytes(src string) ([]byte, error) {
-	if strings.HasPrefix(src, "http://") || strings.HasPrefix(src, "https://") {
-		return fetchKeyring(src)
+	if strings.HasPrefix(src, "http://") {
+		return nil, fmt.Errorf("keyring %s: plain http:// is refused -- a keyring decides who can decrypt, so it must come over https:// (or a local file)", src)
+	}
+	if strings.HasPrefix(src, "https://") {
+		keyringCacheMu.Lock()
+		defer keyringCacheMu.Unlock()
+		if b, ok := keyringCache[src]; ok {
+			return b, nil
+		}
+		b, err := fetchKeyring(src)
+		if err != nil {
+			return nil, err
+		}
+		keyringCache[src] = b
+		return b, nil
 	}
 	return os.ReadFile(src)
 }
+
+// keyringTransport overrides the HTTP transport (tests trust a local TLS
+// server through it).
+var keyringTransport http.RoundTripper
+
+var (
+	keyringCacheMu sync.Mutex
+	keyringCache   = map[string][]byte{}
+)
 
 // keyringHasPublicKeys reports whether the keyring at src carries any
 // armored publicKey blocks (the signal that sealing should run against an
@@ -171,12 +194,22 @@ func fetchKeyring(url string) ([]byte, error) {
 		Timeout: 15 * time.Second,
 		// Cap redirects tightly -- a keyring URL is operator-chosen, but a
 		// misbehaving host shouldn't be able to bounce the fetch around.
-		CheckRedirect: func(_ *http.Request, via []*http.Request) error {
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 3 {
 				return fmt.Errorf("stopped after 3 redirects")
 			}
+			// Never follow a redirect off https or to another host: that is
+			// how a downgrade or an SSRF bounce (loopback, link-local
+			// metadata, cluster-internal services) would get in.
+			orig := via[0].URL
+			if req.URL.Scheme != "https" || !strings.EqualFold(req.URL.Host, orig.Host) {
+				return fmt.Errorf("refusing redirect from %s to %s: keyring redirects must stay on https and the same host", orig.Redacted(), req.URL.Redacted())
+			}
 			return nil
 		},
+	}
+	if keyringTransport != nil {
+		client.Transport = keyringTransport
 	}
 	resp, err := client.Get(url)
 	if err != nil {

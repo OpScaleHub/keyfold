@@ -1,5 +1,37 @@
 # Changelog
 
+## v0.11.1 — 2026-12-02
+
+### Security
+
+Fixes from a privately reported audit of v0.11.0. Upgrade recommended.
+
+- **Keyrings:** `--keyring http://…` is now refused; redirects may not leave
+  https or the original host (closes a downgrade/MITM path to injecting a
+  recipient, and SSRF via redirect); each keyring URL is fetched once per run.
+- **Fingerprints are case-insensitive:** `adduser`/`removeuser` and config
+  loading canonicalize to upper case, so a lowercase duplicate can no longer
+  survive `removeuser` and keep a "removed" key wrapped.
+- **`key_source` confinement:** a symlink anywhere along `key_source` is
+  refused (it could redirect key reads/writes outside the repository);
+  `key_source` may no longer contain `..` or control characters.
+- **`.gitignore`:** keyfold refuses to append to a symlinked `.gitignore`.
+- **gpg output is bounded** (4 MiB stdout) and `Decrypt` has a 60 s timeout,
+  so a compressed-packet "bomb" in `spec.encryptedKey` cannot exhaust the
+  controller's memory or stall its worker; the CRD caps `encryptedKey` at
+  64 KiB.
+- **Embedded keyring `publicKey`** must be public-key armor; private-key
+  blocks are refused.
+- **Recipient roles** parse case-insensitively and a duplicated fingerprint
+  keeps `recovery` if any entry says so (the last-recovery-key guard can no
+  longer be disarmed by a trailing duplicate).
+- **pre-push** no longer lets the remote-supplied old OID choose the scanned
+  range: an unknown or non-ancestor OID falls back to scanning every commit
+  not already on a remote-tracking ref.
+- **`repo_id`** is never inherited from the global config.
+- **`unseal --format env`** refuses key names that are not valid environment
+  variable names instead of emitting them unquoted.
+
 ## v0.11.0 — 2026-11-21
 
 ### Renamed to Keyfold (#108) — breaking; see UPGRADING.md

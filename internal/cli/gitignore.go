@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,12 @@ import (
 func ensureGitignored(repoRoot, entry string) error {
 	path := filepath.Join(repoRoot, ".gitignore")
 	entry = filepath.ToSlash(entry)
+	if strings.ContainsAny(entry, "\r\n") {
+		return fmt.Errorf("refusing to add %q to .gitignore: it contains a line break", entry)
+	}
+	if fi, err := os.Lstat(path); err == nil && fi.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("refusing to write %s: it is a symlink", path)
+	}
 
 	var lines []string
 	if data, err := os.ReadFile(path); err == nil {

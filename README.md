@@ -117,6 +117,4 @@ is additive-only) and includes the migration from the pre-rename
 
 ## License
 
-Intended to be MIT, but no `LICENSE` file has been committed yet — until it is
-(tracked in [#129](https://github.com/OpScaleHub/keyfold/issues/129)), no
-license is formally granted.
+[Apache License 2.0](LICENSE). See also [NOTICE](NOTICE).

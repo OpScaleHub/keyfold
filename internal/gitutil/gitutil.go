@@ -281,3 +281,23 @@ func splitNUL(s string) []string {
 	}
 	return strings.Split(s, "\x00")
 }
+
+// IsAncestorCommit reports whether anc names a commit present locally that
+// is an ancestor of (or equal to) desc.
+func IsAncestorCommit(repoRoot, anc, desc string) bool {
+	if _, err := run(&repoRoot, "cat-file", "-e", anc+"^{commit}"); err != nil {
+		return false
+	}
+	_, err := run(&repoRoot, "merge-base", "--is-ancestor", anc, desc)
+	return err == nil
+}
+
+// RevListNotOnRemotes lists commits reachable from rev that are not on any
+// remote-tracking ref.
+func RevListNotOnRemotes(repoRoot, rev string) ([]string, error) {
+	out, err := run(&repoRoot, "rev-list", rev, "--not", "--remotes", "--")
+	if err != nil {
+		return nil, fmt.Errorf("gitutil: rev-list: %w", err)
+	}
+	return splitLines(out), nil
+}

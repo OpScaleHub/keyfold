@@ -136,7 +136,9 @@ func parseColonKeys(output []byte, primaryRecord string) []SecretKey {
 // Decrypt unwraps a gpg-encrypted blob using whatever local secret key
 // (via gpg-agent) can open it.
 func Decrypt(ciphertext []byte) ([]byte, error) {
-	out, err := run(ciphertext, "--batch", "--quiet", "--decrypt")
+	ctx, cancel := context.WithTimeout(context.Background(), DecryptTimeout)
+	defer cancel()
+	out, err := runCtx(ctx, ciphertext, "--batch", "--quiet", "--decrypt")
 	if err != nil {
 		return nil, fmt.Errorf("gpgutil: decrypt: %w", err)
 	}
@@ -269,6 +271,9 @@ func VerifyPublicKeyBlock(fpr string, armored []byte) error {
 	if !ValidFingerprint(fpr) {
 		return fmt.Errorf("gpgutil: %q is not a full fingerprint", fpr)
 	}
+	if bytes.Contains(armored, []byte("PRIVATE KEY BLOCK")) || !bytes.Contains(armored, []byte("-----BEGIN PGP PUBLIC KEY BLOCK-----")) {
+		return fmt.Errorf("gpgutil: the publicKey given for %s is not an armored PGP public key block", fpr)
+	}
 	staging, err := NewScratchPublicKeyring()
 	if err != nil {
 		return err
@@ -378,14 +383,53 @@ func runCtx(ctx context.Context, stdin []byte, args ...string) ([]byte, error) {
 	if stdin != nil {
 		cmd.Stdin = bytes.NewReader(stdin)
 	}
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	// Bound what gpg may hand back: --decrypt transparently inflates
+	// OpenPGP compressed packets, so an unbounded buffer would let a small
+	// crafted blob exhaust memory (threat T5).
+	stdout := &cappedBuffer{max: MaxOutput}
+	stderr := &cappedBuffer{max: 64 << 10}
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 	if err := cmd.Run(); err != nil {
+		if stdout.overflow {
+			return nil, fmt.Errorf("%s output exceeded %d bytes", Binary, MaxOutput)
+		}
 		if ctx.Err() != nil {
 			return nil, fmt.Errorf("%s timed out: %w", Binary, ctx.Err())
 		}
 		return nil, fmt.Errorf("%v: %s", err, strings.TrimSpace(stderr.String()))
 	}
+	if stdout.overflow {
+		return nil, fmt.Errorf("%s output exceeded %d bytes", Binary, MaxOutput)
+	}
 	return stdout.Bytes(), nil
+}
+
+// MaxOutput caps how many bytes one gpg invocation may write to stdout.
+// Everything keyfold asks gpg for (a wrapped content key, key listings,
+// an exported public key) is far smaller.
+var MaxOutput = 4 << 20
+
+// DecryptTimeout bounds one Decrypt so a hung gpg cannot stall callers
+// (the controller's single worker in particular) forever.
+var DecryptTimeout = 60 * time.Second
+
+// cappedBuffer is a bytes.Buffer that stops growing at max and records
+// that output was dropped; writes still "succeed" so gpg is not killed by
+// SIGPIPE mid-stream and the overflow is reported deterministically.
+type cappedBuffer struct {
+	bytes.Buffer
+	max      int
+	overflow bool
+}
+
+func (b *cappedBuffer) Write(p []byte) (int, error) {
+	if room := b.max - b.Len(); len(p) > room {
+		if room > 0 {
+			b.Buffer.Write(p[:room])
+		}
+		b.overflow = true
+		return len(p), nil
+	}
+	return b.Buffer.Write(p)
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -80,6 +81,12 @@ func runUnseal(args []string, stdout, stderr io.Writer) int {
 	switch *format {
 	case "env":
 		for _, k := range sortedKeys(data) {
+			if !envKeyRE.MatchString(k) {
+				fmt.Fprintf(stderr, "error: key %q is not a valid environment variable name -- use the default JSON format or --key\n", k)
+				return exitError
+			}
+		}
+		for _, k := range sortedKeys(data) {
 			fmt.Fprintf(stdout, "%s=%s\n", k, shellQuote(data[k]))
 		}
 	default:
@@ -123,6 +130,8 @@ func sortedKeys(m map[string]string) []string {
 	sort.Strings(keys)
 	return keys
 }
+
+var envKeyRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // shellQuote single-quotes v for a POSIX shell / dotenv line.
 func shellQuote(v string) string {

@@ -97,8 +97,14 @@ func ParseRecipientRoles(annotations map[string]string) map[string]RecipientRole
 			continue
 		}
 		fp = strings.ToUpper(strings.TrimSpace(fp))
-		rr := RecipientRole(strings.TrimSpace(role))
+		rr := RecipientRole(strings.ToLower(strings.TrimSpace(role)))
 		if fp == "" || !ValidRecipientRole(rr) {
+			continue
+		}
+		// A fingerprint listed twice keeps "recovery" if either entry says
+		// so: last-wins would let a trailing duplicate silently disarm the
+		// last-recovery-key guard.
+		if out[fp] == RoleRecovery {
 			continue
 		}
 		out[fp] = rr

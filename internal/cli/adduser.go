@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/OpScaleHub/keyfold/crypto"
 	"github.com/OpScaleHub/keyfold/internal/config"
@@ -27,8 +28,9 @@ func (c *Context) AddUser(recipient string) (*AddUserResult, error) {
 	if !gpgutil.ValidFingerprint(recipient) {
 		return nil, fmt.Errorf("adduser: %q is not a full GPG fingerprint (40 or 64 hex characters) — short IDs and emails are ambiguous and not accepted", recipient)
 	}
+	recipient = strings.ToUpper(recipient)
 	for _, r := range c.Config.GPGRecipients {
-		if r == recipient {
+		if strings.EqualFold(r, recipient) {
 			return &AddUserResult{Recipient: recipient, AlreadyPresent: true}, nil
 		}
 	}

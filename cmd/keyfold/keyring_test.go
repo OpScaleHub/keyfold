@@ -86,10 +86,12 @@ func TestRun_KeyringFromHTTP(t *testing.T) {
 	t.Setenv("GNUPGHOME", home)
 
 	keyring := "recipients:\n  - fingerprint: " + fpr + "\n    role: controller\n"
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(keyring))
 	}))
 	defer srv.Close()
+	keyringTransport = srv.Client().Transport
+	t.Cleanup(func() { keyringTransport = nil })
 
 	var out, errb bytes.Buffer
 	code := run([]string{
@@ -153,5 +155,28 @@ func TestKeyringPublicKeys(t *testing.T) {
 	n, err := importKeyringPubKeys(pWith)
 	if err != nil || n != 1 {
 		t.Fatalf("importKeyringPubKeys = %d, %v; want 1, nil", n, err)
+	}
+}
+
+func TestReadKeyringBytes_RefusesPlainHTTP(t *testing.T) {
+	if _, err := readKeyringBytes("http://example.invalid/k.yaml"); err == nil || !strings.Contains(err.Error(), "http://") {
+		t.Fatalf("expected plain http to be refused, got %v", err)
+	}
+}
+
+func TestFetchKeyring_RefusesCrossHostRedirect(t *testing.T) {
+	other := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("recipients: []\n"))
+	}))
+	defer other.Close()
+	// Same IP, different port => different host.
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL+"/k.yaml", http.StatusFound)
+	}))
+	defer srv.Close()
+	keyringTransport = srv.Client().Transport
+	t.Cleanup(func() { keyringTransport = nil })
+	if _, err := fetchKeyring(srv.URL + "/k.yaml"); err == nil || !strings.Contains(err.Error(), "redirect") {
+		t.Fatalf("expected cross-host redirect to be refused, got %v", err)
 	}
 }

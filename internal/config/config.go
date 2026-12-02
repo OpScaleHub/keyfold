@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 
 	"github.com/OpScaleHub/keyfold/internal/gpgutil"
 	"gopkg.in/yaml.v3"
@@ -264,7 +265,9 @@ func MergeGlobalFor(name string, repo *Config) (*Config, error) {
 			return nil, fmt.Errorf("config: read global config: %w", err)
 		}
 	}
+	cfg.RepoID = "" // repo_id is repo-local: never inherited from the global config
 	mergeInto(cfg, repo)
+	cfg.GPGRecipients = canonicalFingerprints(cfg.GPGRecipients)
 	cfg.Exclude = append([]string{}, repo.Exclude...)
 	cfg.K8sPlaintextKeys = repo.K8sPlaintextKeys
 
@@ -304,6 +307,22 @@ func mergeInto(base, overlay *Config) {
 	base.K8sSecretPaths = unionDedup(base.K8sSecretPaths, overlay.K8sSecretPaths)
 }
 
+// canonicalFingerprints upper-cases hex fingerprints and drops
+// case-variant duplicates, so "abc…" and "ABC…" are one recipient.
+func canonicalFingerprints(in []string) []string {
+	out := make([]string, 0, len(in))
+	seen := map[string]bool{}
+	for _, s := range in {
+		u := strings.ToUpper(strings.TrimSpace(s))
+		if u == "" || seen[u] {
+			continue
+		}
+		seen[u] = true
+		out = append(out, u)
+	}
+	return out
+}
+
 func unionDedup(a, b []string) []string {
 	seen := make(map[string]bool, len(a)+len(b))
 	out := make([]string, 0, len(a)+len(b))
@@ -330,6 +349,16 @@ func (c *Config) Validate() error {
 	}
 	if c.KeySource == "" {
 		return fmt.Errorf("config: key_source must not be empty")
+	}
+	for _, r := range c.KeySource {
+		if r < 0x20 || r == 0x7f {
+			return fmt.Errorf("config: key_source %q contains a control character", c.KeySource)
+		}
+	}
+	for _, part := range strings.Split(filepath.ToSlash(c.KeySource), "/") {
+		if part == ".." {
+			return fmt.Errorf("config: key_source %q must not contain '..'", c.KeySource)
+		}
 	}
 	if c.RepoID != "" && !validRepoID.MatchString(c.RepoID) {
 		return fmt.Errorf("config: repo_id %q is not 8-64 chars of [A-Za-z0-9_.-] -- regenerate with `git keyfold init` in a fresh repo, or remove it to fall back to v1 envelopes", c.RepoID)

@@ -8,15 +8,21 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same PR or branch supersedes the running checks.
+# Pushes to main are never cancelled, so every merge is fully verified.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
     outputs:
-      # true when something that can affect build/test/chart changed, or on
-      # any push to main (so main is always fully verified regardless of the
-      # merge's diff).
-      code: ${{ steps.filter.outputs.code == 'true' || github.event_name == 'push' }}
+      # true when something that can affect build/test/chart changed. On a
+      # push to main the filter compares against the previous main commit,
+      # so a docs-only merge skips the build/test/e2e jobs too.
+      code: ${{ steps.filter.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -32,7 +38,8 @@ jobs:
               - 'Dockerfile*'
               - 'test/**'
               - 'examples/**'
-              - '.github/workflows/**'
+              # release.yml only runs on tags, and CI cannot exercise it.
+              - '.github/workflows/ci.yml'
               - '.github/dependabot.yml'
 
   test:

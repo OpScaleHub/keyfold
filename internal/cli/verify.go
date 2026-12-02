@@ -85,9 +85,14 @@ func (c *Context) VerifyAtRevision(rev string) ([]string, error) {
 	// The raw file-backend key must never be committed, regardless of
 	// whether it happens to also match `patterns` — it's checked
 	// independently of Config.Matches.
-	if cfg.KeyBackend == "file" {
-		if _, err := gitutil.ReadAtRev(c.RepoRoot, rev, cfg.KeySource); err == nil {
-			problems = append(problems, cfg.KeySource+": raw file-backend key must never be committed")
+	seenKey := map[string]bool{}
+	for _, cc := range []*config.Config{cfg, c.Config} {
+		if cc == nil || cc.KeyBackend != "file" || seenKey[cc.KeySource] {
+			continue
+		}
+		seenKey[cc.KeySource] = true
+		if _, err := gitutil.ReadAtRev(c.RepoRoot, rev, cc.KeySource); err == nil {
+			problems = append(problems, cc.KeySource+": raw file-backend key must never be committed")
 		} else if !gitutil.IsMissingPath(err) {
 			return problems, err
 		}
@@ -96,7 +101,23 @@ func (c *Context) VerifyAtRevision(rev string) ([]string, error) {
 	// k8s_secret_paths manifests are a separate, independent policy from
 	// Patterns/Exclude — they must be enforced here too, not just when a
 	// repo also happens to list them under whole-file `patterns`.
-	for _, kp := range cfg.K8sSecretPaths {
+	// The local config's manifests and allowlists win: a revision cannot
+	// widen the plaintext allowlist for a path the local config lists.
+	k8sAllow := map[string][]string{}
+	var k8sPaths []string
+	for _, cc := range []*config.Config{c.Config, cfg} {
+		if cc == nil {
+			continue
+		}
+		for _, kp := range cc.K8sSecretPaths {
+			if _, ok := k8sAllow[kp]; ok {
+				continue
+			}
+			k8sAllow[kp] = cc.K8sPlaintextKeys[kp]
+			k8sPaths = append(k8sPaths, kp)
+		}
+	}
+	for _, kp := range k8sPaths {
 		data, err := gitutil.ReadAtRev(c.RepoRoot, rev, kp)
 		if err != nil {
 			if gitutil.IsMissingPath(err) {
@@ -104,7 +125,7 @@ func (c *Context) VerifyAtRevision(rev string) ([]string, error) {
 			}
 			return problems, err
 		}
-		leaks, err := lintK8sManifest(data, kp, key, cfg.K8sPlaintextKeys[kp])
+		leaks, err := lintK8sManifest(data, kp, key, k8sAllow[kp])
 		if err != nil {
 			return problems, fmt.Errorf("verify %s: %w", kp, err)
 		}

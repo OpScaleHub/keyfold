@@ -1,11 +1,48 @@
 # Changelog
 
+## v0.12.1 — 2026-12-02
+
+### Security
+
+Found in a post-release review of the v0.12.0 changes:
+
+- **`git keyfold verify`** used the plaintext allowlist from the commit being
+  checked. A commit could add keys to the allowlist for a manifest the local
+  config protects, and its plaintext would pass `verify`. The local config's
+  manifests, allowlists and file-backend key now take precedence. `pre-push`
+  already used the local allowlist, and it now checks the local config first
+  for every path too.
+- **Pre-commit** read a staged file's mode by passing its name to `git`,
+  which treats `*`, `?` and `[` as patterns. A name like `a*` could pick up
+  the mode of another file, such as `a!`. If that file was a symlink,
+  pre-commit skipped encrypting the real file; `pre-push` still caught it.
+  Paths are now matched literally.
+
+### Fixed
+
+- **Release workflow:** the GitHub release is created once, before the build
+  jobs upload to it. Previously the parallel jobs raced to create it, and
+  the losers failed before uploading their binaries.
+
+### Tests
+
+- CI renders the chart with `networkPolicy.enabled=true` and checks that the
+  policy selects the controller and allows every port it opens.
+- End-to-end checks that the apiserver refuses a GitSecret targeting a
+  `kubernetes.io/service-account-token` Secret.
+
+### Docs
+
+- [UPGRADING.md](UPGRADING.md#upgrading-to-v012x) has a new section on upgrading to v0.12.
+
 ## v0.12.0 — 2026-12-02
 
 Completes the remediation of the privately reported v0.11.0 audit
 (v0.11.1 fixed the high-severity findings).
 
 ### Breaking / behaviour changes
+
+See [Upgrading to v0.12](UPGRADING.md#upgrading-to-v012x) for what to do about each.
 
 - **`kubectl keyfold encrypt-value` requires `metadata.namespace`**, and
   `apply`/`create`/`view` refuse a manifest without one (its values were not

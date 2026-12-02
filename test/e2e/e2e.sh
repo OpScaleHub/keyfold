@@ -74,6 +74,15 @@ kubectl annotate ns $APP keyfold.opscalehub.io/required-recipients=0000000000000
 out=$(kubectl -n $APP annotate gitsecret db e2e/touch=1 --overwrite 2>&1 || true)
 kubectl annotate ns $APP keyfold.opscalehub.io/required-recipients- >/dev/null
 grep -q 'requires recipient(s) missing' <<<"$out" && ok "namespace required-recipients enforced" || fail "required recipients: $out"
+pyedit "$D/db.yaml" "$D/satoken.yaml" <<'PY'
+import sys,yaml
+d=yaml.safe_load(open(sys.argv[1])); d['metadata']['name']='satoken'
+d['spec'].setdefault('target',{})['type']='kubernetes.io/service-account-token'
+yaml.safe_dump(d,open(sys.argv[2],'w'))
+PY
+out=$(kubectl apply -f "$D/satoken.yaml" 2>&1 || true)
+grep -q 'service-account-token Secrets are managed by the token controller' <<<"$out" \
+  && ok "service-account-token target refused by the apiserver" || fail "service-account-token target admitted: $out"
 
 step "ciphertext is bound to its object"
 pyedit "$D/db.yaml" "$D/stolen.yaml" <<'PY'

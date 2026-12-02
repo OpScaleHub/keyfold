@@ -197,7 +197,7 @@ func UpdateIndexBlob(repoRoot, sha, path string) error {
 // StagedMode returns the index mode of path ("100644", "100755",
 // "120000" for a symlink, ...), or "" if it is not in the index.
 func StagedMode(repoRoot, path string) (string, error) {
-	out, err := run(&repoRoot, "ls-files", "-s", "-z", "--", path)
+	out, err := run(&repoRoot, "--literal-pathspecs", "ls-files", "-s", "-z", "--", path)
 	if err != nil {
 		return "", fmt.Errorf("gitutil: ls-files -s %s: %w", path, err)
 	}
@@ -235,7 +235,7 @@ func SetSkipWorktree(repoRoot, path string, skip bool) error {
 // IsSkipWorktree reports whether path currently has the skip-worktree
 // bit set.
 func IsSkipWorktree(repoRoot, path string) (bool, error) {
-	out, err := run(&repoRoot, "ls-files", "-v", "--", path)
+	out, err := run(&repoRoot, "--literal-pathspecs", "ls-files", "-v", "--", path)
 	if err != nil {
 		return false, fmt.Errorf("gitutil: ls-files -v %s: %w", path, err)
 	}

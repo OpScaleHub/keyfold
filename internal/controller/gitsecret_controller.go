@@ -201,6 +201,12 @@ func (r *GitSecretReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 		now := metav1.Now()
 		gs.Status.LastSyncTime = &now
 		if err := r.Status().Update(ctx, &gs); err != nil {
+			if apierrors.IsConflict(err) {
+				// The object moved on since we read it (often our own
+				// earlier status write): retry against the fresh copy
+				// rather than logging an error.
+				return ctrl.Result{Requeue: true}, nil
+			}
 			return ctrl.Result{}, fmt.Errorf("update GitSecret status: %w", err)
 		}
 	}

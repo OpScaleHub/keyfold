@@ -49,12 +49,12 @@ ok "demo ran: installed under Pod Security restricted, sealed to 3 recipients, o
 step "public-key discovery"
 [ "$(kubectl -n $NS get configmap keyfold-pubkey -o jsonpath='{.data.fingerprint}')" = "$CTRL" ] \
   && ok "publishPublicKey ConfigMap names the controller fingerprint" || fail "ConfigMap fingerprint"
-kubectl -n $NS logs deploy/keyfold | grep -q "\"fingerprint\":\"$CTRL\"" \
+kubectl -n $NS logs deploy/keyfold | grep -c "\"fingerprint\":\"$CTRL\"" >/dev/null \
   && ok "controller logs its fingerprint at startup" || fail "fingerprint not in startup log"
 
 step "readiness"
 kubectl -n $NS get --raw "/api/v1/namespaces/$NS/pods/$(kubectl -n $NS get pod -l app.kubernetes.io/component=controller -o jsonpath='{.items[0].metadata.name}'):8081/proxy/readyz?verbose" \
-  | grep -q '\[+\]apiserver ok' && ok "readyz: apiserver + informer-cache checks pass" || fail "readyz"
+  | grep -c '\[+\]apiserver ok' >/dev/null && ok "readyz: apiserver + informer-cache checks pass" || fail "readyz"
 
 step "self-heal"
 kubectl -n $APP delete secret db >/dev/null

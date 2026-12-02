@@ -49,6 +49,100 @@ served.
 3. If you changed `webhook.enabled`, note it requires `replicaCount: 1` (see
    [docs/architecture/admission-webhook.md](docs/architecture/admission-webhook.md)).
 
+## Upgrading to v0.12.x
+
+v0.12.0 completes the fixes from the v0.11.0 security audit. Most of it is
+hardening you won't notice, but a few checks that used to be loose are now
+enforced. Go through this list before you upgrade the CLI tools or the Helm
+chart.
+
+### 1. Before upgrading: what can break
+
+#### `kubectl keyfold` manifests need a namespace
+
+`encrypt-value` now requires `metadata.namespace`, because the encrypted
+values are bound to it. `apply`, `create` and `view` refuse a manifest without
+one.
+
+**Do this:** add `metadata.namespace` to each manifest and run
+`encrypt-value` again. To read an old manifest once, for example to copy its
+values, set `KEYFOLD_ALLOW_UNNAMESPACED=1` for that single command.
+
+#### Config patterns are validated
+
+In `.keyfold` patterns, `!negation`, `\` separators, `.` or `..` segments and
+`//` used to match nothing without warning. They are now errors.
+
+Two pattern forms changed meaning:
+- A trailing `/` (`secrets/`) now means everything under that directory.
+- A leading `./` is now accepted.
+
+**Do this:** run `git keyfold verify` once after upgrading. Any pattern it
+rejects never matched anything, so either fix it or remove it.
+
+#### GitSecret CRD
+
+- Each `spec.recipients` entry must be a full 40-character fingerprint, not a
+  short key ID.
+- `spec.target.type: kubernetes.io/service-account-token` is refused.
+
+**Do this:** upgrade the CRD with the chart, which ships it in `crds/`. Helm
+does not upgrade CRDs by itself, so apply it yourself:
+
+```sh
+kubectl apply -f charts/keyfold/crds/gitsecret.yaml
+```
+
+Then re-seal any GitSecret that the apiserver now rejects.
+
+#### Seal UI
+
+The seal UI now only answers requests addressed to `localhost`, to an IP
+address, or to a hostname you list. `/api/seal` also requires
+`Content-Type: application/json`.
+
+**Do this:** if you serve the UI behind an Ingress or under a custom
+hostname, list that hostname:
+
+```sh
+helm upgrade keyfold ./charts/keyfold --reuse-values \
+  --set sealUi.allowedHosts='{seal.example.com}'
+```
+
+For `keyfold ui`, pass `--allowed-hosts seal.example.com`. Scripts that call
+`/api/seal` must send the JSON Content-Type header.
+
+#### `removeuser` and the global config
+
+`removeuser` refuses a fingerprint that is also in your machine-local global
+config, because it would be merged straight back. Remove it there first.
+
+#### `keyfold` input parsing
+
+Manifest and keyring files that contain several YAML documents, duplicate
+keys or more than 8 MiB are refused.
+
+### 2. What happens on the first reconcile (no action needed)
+
+- The controller now only caches Secrets labelled
+  `app.kubernetes.io/managed-by=keyfold-controller`, and labels each target
+  Secret on its next reconcile. Existing targets keep working.
+- Renaming `spec.target.name` now deletes the Secret written under the old
+  name.
+- Interrupted `lock`, `unlock` or `rotate` runs now leave temporary files
+  named `.keyfold-tmp-*`. `git keyfold init` gitignores them; in an existing
+  repository, add `.keyfold-tmp-*` to `.gitignore` yourself.
+
+### 3. Optional: turn on the new protections
+
+- `networkPolicy.enabled=true` limits the controller's network traffic. Set
+  `networkPolicy.apiServerCIDRs` to your apiserver addresses.
+- The OCI Helm chart is now cosign-signed. See
+  [SECURITY.md](SECURITY.md#verifying-a-release) for how to verify it
+  before installing.
+
+See the [CHANGELOG](CHANGELOG.md#v0120--2026-12-02) for the full list.
+
 ## Upgrading from v0.10.x: the Keyfold release
 
 The project is renamed from **git-secret** to **Keyfold**

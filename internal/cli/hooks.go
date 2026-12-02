@@ -278,10 +278,17 @@ func (c *Context) verifyCommitStructurally(rev string) ([]string, error) {
 
 	var problems []string
 	for _, p := range changed {
-		isK8s := (cfg != nil && containsString(cfg.K8sSecretPaths, p)) || (local != nil && containsString(local.K8sSecretPaths, p))
-		matched := false
-		if !isK8s {
-			matched, err = matchesEither(cfg, local, p)
+		// The local config decides first: a pushed commit must not be able
+		// to downgrade a path the local config protects (e.g. by listing a
+		// whole-file-encrypted path as a k8s manifest with a wide plaintext
+		// allowlist). The revision's own config only adds protection for
+		// paths the local config says nothing about.
+		isK8s, matched, allow, err := classifyPath(local, p)
+		if err != nil {
+			return problems, err
+		}
+		if !isK8s && !matched {
+			isK8s, matched, allow, err = classifyPath(cfg, p)
 			if err != nil {
 				return problems, err
 			}
@@ -297,7 +304,7 @@ func (c *Context) verifyCommitStructurally(rev string) ([]string, error) {
 			return problems, err
 		}
 		if isK8s {
-			leaks, err := lintK8sManifest(data, p, nil, plaintextAllow(cfg, local, p))
+			leaks, err := lintK8sManifest(data, p, nil, allow)
 			if err != nil {
 				return problems, fmt.Errorf("%s@%s: %w", p, short, err)
 			}
@@ -319,29 +326,15 @@ func (c *Context) verifyCommitStructurally(rev string) ([]string, error) {
 	return problems, nil
 }
 
-// matchesEither reports whether p is protected by either config.
-func matchesEither(a, b *config.Config, p string) (bool, error) {
-	for _, c := range []*config.Config{a, b} {
-		if c == nil {
-			continue
-		}
-		ok, err := c.Matches(p)
-		if err != nil || ok {
-			return ok, err
-		}
+// classifyPath reports how c protects p: as a k8s manifest (value-level,
+// with its plaintext-key allowlist) or as a whole-file-encrypted path.
+func classifyPath(c *config.Config, p string) (k8s, whole bool, allow []string, err error) {
+	if c == nil {
+		return false, false, nil, nil
 	}
-	return false, nil
-}
-
-// plaintextAllow returns the plaintext-key allowlist for p, preferring the
-// local config (an allowlist widened only inside a pushed commit is not
-// trusted when the local config has an entry for p).
-func plaintextAllow(rev, local *config.Config, p string) []string {
-	if local != nil && containsString(local.K8sSecretPaths, p) {
-		return local.K8sPlaintextKeys[p]
+	if containsString(c.K8sSecretPaths, p) {
+		return true, false, c.K8sPlaintextKeys[p], nil
 	}
-	if rev != nil {
-		return rev.K8sPlaintextKeys[p]
-	}
-	return nil
+	whole, err = c.Matches(p)
+	return false, whole, nil, err
 }

@@ -175,6 +175,41 @@ jobs:
             echo "sealUi.enabled without sealUi.keyringConfigMap must fail to render"; exit 1
           fi
 
+      - name: NetworkPolicy renders and selects the controller
+        run: |
+          set -euo pipefail
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet --break-system-packages pyyaml
+          all=$(helm template keyfold ./charts/keyfold \
+            --set gpgPrivateKey.existingSecret=dummy-gpg \
+            --set webhook.enabled=true --set servePubKey.enabled=true \
+            --set networkPolicy.enabled=true \
+            --set 'networkPolicy.apiServerCIDRs={10.96.0.1/32}')
+          python3 - "$all" <<'PY'
+          import sys, yaml
+          docs = [d for d in yaml.safe_load_all(sys.argv[1]) if d]
+          nps = [d for d in docs if d["kind"] == "NetworkPolicy"]
+          dep = next(d for d in docs if d["kind"] == "Deployment" and d["metadata"]["name"] == "keyfold")
+          fail = []
+          if len(nps) != 1:
+              sys.exit(f"want exactly one NetworkPolicy, got {len(nps)}")
+          np = nps[0]["spec"]
+          labels = dep["spec"]["template"]["metadata"]["labels"]
+          if not all(labels.get(k) == v for k, v in np["podSelector"]["matchLabels"].items()):
+              fail.append("podSelector does not select the controller pod")
+          ports = {p["containerPort"] for c in dep["spec"]["template"]["spec"]["containers"] for p in c.get("ports", [])}
+          allowed = {p["port"] for r in np["ingress"] for p in r.get("ports", [])}
+          if missing := ports - allowed:
+              fail.append(f"container ports not allowed by ingress: {sorted(missing)}")
+          cidrs = [t["ipBlock"]["cidr"] for r in np["egress"] for t in r.get("to", []) if "ipBlock" in t]
+          if "10.96.0.1/32" not in cidrs:
+              fail.append(f"apiServerCIDRs not rendered into egress: {cidrs}")
+          print("\n".join(fail) or "ok: NetworkPolicy selects the controller and allows every port it opens")
+          sys.exit(1 if fail else 0)
+          PY
+          if helm template keyfold ./charts/keyfold --set gpgPrivateKey.existingSecret=dummy-gpg | grep -q '^kind: NetworkPolicy'; then
+            echo "NetworkPolicy must be off by default"; exit 1
+          fi
+
   e2e:
     name: End-to-end (kind)
     # The scenarios the September 2026 audit ran by hand, on a real cluster:

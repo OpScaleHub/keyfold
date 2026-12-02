@@ -11,6 +11,33 @@ on:
 permissions: {}
 
 jobs:
+  # Create the GitHub release once, before any job uploads to it. When
+  # every matrix job let action-gh-release create the release itself, they
+  # raced, and the losers failed with `already_exists` before uploading
+  # (this cost v0.11.1 its linux/amd64 binaries). Re-running is safe: an
+  # existing release is left as it is.
+  create-release:
+    name: Create release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create the release if it does not exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          if ! printf '%s' "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$'; then
+            echo "Refusing: tag '$VERSION' doesn't match vX.Y.Z or vX.Y.Z-suffix" >&2
+            exit 1
+          fi
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "release $VERSION already exists"
+          else
+            gh release create "$VERSION" --verify-tag --title "$VERSION" --generate-notes
+          fi
+
   # Client-side tools only: git-keyfold, kubectl-keyfold, keyfold --
   # things a human or a CI job runs directly on their own machine, so a
   # real cross-platform matrix earns its keep here. keyfold-controller
@@ -21,6 +48,7 @@ jobs:
   # linux/amd64+arm64 platform set), not this full matrix.
   build-and-release:
     name: Build and Release
+    needs: create-release
     runs-on: ubuntu-latest
     permissions:
       contents: write # Needed to create releases
@@ -116,9 +144,8 @@ jobs:
             ${{ env.KUBECTL_ASSET_PATH }}.sha256
             ${{ env.SEAL_ASSET_PATH }}
             ${{ env.SEAL_ASSET_PATH }}.sha256
-          # The release will be created automatically if it doesn't exist,
-          # using the tag name as the release name.
-          # You can customize release notes, etc. here if needed.
+          # The create-release job has already made the release; this
+          # only uploads to it.
 
   # keyfold-controller: Linux only, matching the container image's own
   # linux/amd64+arm64 platform set. Its real, supported distribution
@@ -128,6 +155,7 @@ jobs:
   # meant to run outside a Linux/Kubernetes environment.
   build-and-release-controller:
     name: Build and Release (controller, Linux only)
+    needs: create-release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -186,6 +214,7 @@ jobs:
   # a tag push.
   sbom:
     name: Generate release SBOM
+    needs: create-release
     runs-on: ubuntu-latest
     permissions:
       contents: write # attach the SBOM asset to the release

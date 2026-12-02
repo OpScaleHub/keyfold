@@ -125,7 +125,7 @@ kubectl apply -f "$D/kr-cm.yaml" >/dev/null
 helm upgrade keyfold ./charts/keyfold -n $NS --reuse-values --set sealUi.enabled=true --set sealUi.keyringConfigMap=keyfold-keyring --wait --timeout 3m >/dev/null
 kubectl -n $NS port-forward svc/keyfold-seal-ui 18080:80 >/dev/null 2>&1 & PF=$!
 sleep 3
-curl -sf -XPOST localhost:18080/api/seal -d "{\"namespace\":\"$APP\",\"name\":\"ui\",\"data\":{\"K\":\"from-ui\"},\"recipients\":[{\"fingerprint\":\"$CTRL2\",\"role\":\"controller\"},{\"fingerprint\":\"$RECOVERY\",\"role\":\"recovery\"}]}" \
+curl -sf -XPOST -H "Content-Type: application/json" localhost:18080/api/seal -d "{\"namespace\":\"$APP\",\"name\":\"ui\",\"data\":{\"K\":\"from-ui\"},\"recipients\":[{\"fingerprint\":\"$CTRL2\",\"role\":\"controller\"},{\"fingerprint\":\"$RECOVERY\",\"role\":\"recovery\"}]}" \
   | python3 -c "import json,sys;print(json.load(sys.stdin)['yaml'])" > "$D/ui.yaml" || { kill $PF; fail "seal UI request"; }
 kill $PF
 kubectl apply -f "$D/ui.yaml" >/dev/null

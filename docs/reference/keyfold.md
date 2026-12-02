@@ -46,7 +46,9 @@ are the defaults). Sources
 combine; later ones override keys. A literal lands in shell history — prefer
 the file forms for real secrets. `--keyring` adds its fingerprints to the
 recipients and records their roles in the
-`keyfold.opscalehub.io/recipient-roles` annotation. Run inside a Git working
+`keyfold.opscalehub.io/recipient-roles` annotation. A URL keyring must be
+`https://` (plain `http://` is refused), and redirects may not leave the
+original host. Run inside a Git working
 tree, `seal` stamps provenance (`source-revision` — `-dirty` if tracked files
 are modified — and `source-repo`); see [provenance](../architecture/provenance.md).
 

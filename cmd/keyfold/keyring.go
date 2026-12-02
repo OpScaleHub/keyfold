@@ -9,8 +9,6 @@ import (
 	"sync"
 	"time"
 
-	sigsyaml "sigs.k8s.io/yaml"
-
 	"github.com/OpScaleHub/keyfold/api/v1alpha1"
 	"github.com/OpScaleHub/keyfold/internal/gpgutil"
 )
@@ -85,7 +83,7 @@ func keyringHasPublicKeys(src string) (bool, error) {
 		return false, fmt.Errorf("read keyring %s: %w", src, err)
 	}
 	var kr keyringFile
-	if err := sigsyaml.Unmarshal(raw, &kr); err != nil {
+	if err := strictUnmarshal(raw, &kr); err != nil {
 		return false, fmt.Errorf("parse keyring %s: %w", src, err)
 	}
 	for _, r := range kr.Recipients {
@@ -109,7 +107,7 @@ func checkIsolatedKeyring(src string) error {
 		return fmt.Errorf("read keyring %s: %w", src, err)
 	}
 	var kr keyringFile
-	if err := sigsyaml.Unmarshal(raw, &kr); err != nil {
+	if err := strictUnmarshal(raw, &kr); err != nil {
 		return fmt.Errorf("parse keyring %s: %w", src, err)
 	}
 	if len(kr.Recipients) == 0 {
@@ -134,7 +132,7 @@ func importKeyringPubKeys(src string) (int, error) {
 		return 0, fmt.Errorf("read keyring %s: %w", src, err)
 	}
 	var kr keyringFile
-	if err := sigsyaml.Unmarshal(raw, &kr); err != nil {
+	if err := strictUnmarshal(raw, &kr); err != nil {
 		return 0, fmt.Errorf("parse keyring %s: %w", src, err)
 	}
 	n := 0
@@ -159,7 +157,7 @@ func loadKeyring(src string) (fingerprints []string, roles map[string]v1alpha1.R
 		return nil, nil, fmt.Errorf("read keyring %s: %w", src, err)
 	}
 	var kr keyringFile
-	if err := sigsyaml.Unmarshal(raw, &kr); err != nil {
+	if err := strictUnmarshal(raw, &kr); err != nil {
 		return nil, nil, fmt.Errorf("parse keyring %s: %w", src, err)
 	}
 	path := src
@@ -250,7 +248,7 @@ func useKeyringPublicKeys(src string) (func(), error) {
 		return nil, fmt.Errorf("read keyring %s: %w", src, err)
 	}
 	var kr keyringFile
-	if err := sigsyaml.Unmarshal(raw, &kr); err != nil {
+	if err := strictUnmarshal(raw, &kr); err != nil {
 		return nil, fmt.Errorf("parse keyring %s: %w", src, err)
 	}
 	var scratch *gpgutil.ScratchPublicKeyring

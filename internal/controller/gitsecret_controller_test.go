@@ -132,8 +132,8 @@ func TestReconcile_CreatesTargetSecret(t *testing.T) {
 	if secret.Type != corev1.SecretTypeOpaque {
 		t.Errorf("Secret type = %q, want Opaque", secret.Type)
 	}
-	if secret.StringData["USERNAME"] != "admin" || secret.StringData["PASSWORD"] != "hunter2" {
-		t.Errorf("decrypted Secret data mismatch: %#v", secret.StringData)
+	if string(secret.Data["USERNAME"]) != "admin" || string(secret.Data["PASSWORD"]) != "hunter2" {
+		t.Errorf("decrypted Secret data mismatch: %#v", secret.Data)
 	}
 	if len(secret.OwnerReferences) != 1 || secret.OwnerReferences[0].Kind != "GitSecret" {
 		t.Errorf("expected target Secret to be owned by the GitSecret, got %#v", secret.OwnerReferences)
@@ -235,11 +235,11 @@ func TestReconcile_RevertsDriftOnOwnedSecret(t *testing.T) {
 	// nil here even though a real cluster would have it populated --
 	// write via StringData to match how CreateOrUpdate itself sets
 	// values, keeping this test meaningful against both.
-	if drifted.StringData == nil {
-		drifted.StringData = map[string]string{}
+	if drifted.Data == nil {
+		drifted.Data = map[string][]byte{}
 	}
-	drifted.StringData["USERNAME"] = "attacker-controlled-or-just-wrong"
-	drifted.StringData["EXTRA_KEY_NOT_IN_GITSECRET"] = "should not survive either"
+	drifted.Data["USERNAME"] = []byte("attacker-controlled-or-just-wrong")
+	drifted.Data["EXTRA_KEY_NOT_IN_GITSECRET"] = []byte("should not survive either")
 	if err := fakeClient.Update(context.Background(), &drifted); err != nil {
 		t.Fatalf("simulate drift: %v", err)
 	}
@@ -257,13 +257,13 @@ func TestReconcile_RevertsDriftOnOwnedSecret(t *testing.T) {
 	if err := fakeClient.Get(context.Background(), namespacedName("downtime", "downtime-secrets"), &corrected); err != nil {
 		t.Fatal(err)
 	}
-	if corrected.StringData["USERNAME"] != "admin" {
+	if string(corrected.Data["USERNAME"]) != "admin" {
 		t.Errorf("USERNAME not reverted: got %q, want %q", corrected.StringData["USERNAME"], "admin")
 	}
-	if corrected.StringData["PASSWORD"] != "hunter2" {
+	if string(corrected.Data["PASSWORD"]) != "hunter2" {
 		t.Errorf("PASSWORD not reverted: got %q, want %q", corrected.StringData["PASSWORD"], "hunter2")
 	}
-	if _, stillPresent := corrected.StringData["EXTRA_KEY_NOT_IN_GITSECRET"]; stillPresent {
+	if _, stillPresent := corrected.Data["EXTRA_KEY_NOT_IN_GITSECRET"]; stillPresent {
 		t.Error("out-of-band key survived reconcile -- CreateOrUpdate's mutate function must fully replace StringData, not merge into existing data")
 	}
 }
@@ -445,8 +445,8 @@ func TestReconcile_AdoptsUnownedSecretWhenOptedIn(t *testing.T) {
 	if err := fakeClient.Get(context.Background(), namespacedName("downtime", "downtime-secrets"), &after); err != nil {
 		t.Fatal(err)
 	}
-	if after.StringData["OURS"] != "from-gitsecret" {
-		t.Errorf("adopted Secret missing our data: %#v", after.StringData)
+	if string(after.Data["OURS"]) != "from-gitsecret" {
+		t.Errorf("adopted Secret missing our data: %#v", after.Data)
 	}
 	if len(after.OwnerReferences) != 1 || after.OwnerReferences[0].Kind != "GitSecret" {
 		t.Errorf("adopted Secret not owned by the GitSecret: %#v", after.OwnerReferences)
@@ -563,8 +563,8 @@ func TestReconcile_AdoptsSecretFromLegacyNamesake(t *testing.T) {
 		after.OwnerReferences[0].APIVersion != gitsecretv1alpha1.GroupVersion.String() {
 		t.Fatalf("Secret not handed over to the new-group GitSecret: %#v", after.OwnerReferences)
 	}
-	if after.StringData["OURS"] != "new-value" {
-		t.Errorf("adopted Secret not reconciled to the new object's data: %#v", after.StringData)
+	if string(after.Data["OURS"]) != "new-value" {
+		t.Errorf("adopted Secret not reconciled to the new object's data: %#v", after.Data)
 	}
 	var got gitsecretv1alpha1.GitSecret
 	if err := fakeClient.Get(context.Background(), namespacedName("downtime", "downtime-secrets"), &got); err != nil {

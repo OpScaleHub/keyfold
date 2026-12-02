@@ -37,6 +37,9 @@ spec:
             - --max-inflight={{ .Values.sealUi.maxInflight }}
             - --keyring=/keyring/keyring.yaml
             - --isolated-keyring
+            {{- with .Values.sealUi.allowedHosts }}
+            - --allowed-hosts={{ join "," . }}
+            {{- end }}
             {{- if .Values.sealUi.defaultNamespace }}
             - --namespace={{ .Values.sealUi.defaultNamespace }}
             {{- end }}

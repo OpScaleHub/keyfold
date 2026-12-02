@@ -70,6 +70,15 @@ cosign verify-attestation --type slsaprovenance \
   ghcr.io/opscalehub/keyfold-controller:<tag>
 ```
 
+**Helm chart** — from v0.12.0 the OCI chart is signed the same way:
+
+```
+cosign verify \
+  --certificate-identity-regexp '^https://github.com/OpScaleHub/keyfold/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  ghcr.io/opscalehub/charts/keyfold:<version>
+```
+
 Releases up to **v0.10.0** were built before the repository was renamed from
 `OpScaleHub/git-secret`; their images are `ghcr.io/opscalehub/git-secret-controller`
 and their signatures carry the old identity — verify them with

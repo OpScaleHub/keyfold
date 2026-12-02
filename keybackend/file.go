@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	renccrypto "github.com/OpScaleHub/keyfold/crypto"
 )
@@ -37,6 +38,9 @@ func (b FileBackend) Get(repoRoot, ref string) ([]byte, error) {
 			return nil, fmt.Errorf("%w: %s", ErrKeyNotFound, path)
 		}
 		return nil, fmt.Errorf("keybackend(file): read %s: %w", path, err)
+	}
+	if fi, err := os.Stat(path); err == nil && runtime.GOOS != "windows" && fi.Mode().Perm()&0o077 != 0 {
+		fmt.Fprintf(os.Stderr, "keyfold: warning: key file %s is accessible by other users (mode %04o); run: chmod 600 %s\n", path, fi.Mode().Perm(), path)
 	}
 	key, err := decodeHexKey(data)
 	if err != nil {

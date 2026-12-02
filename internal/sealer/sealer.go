@@ -13,7 +13,9 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io"
+	"regexp"
 	"sort"
+	"strings"
 
 	"github.com/OpScaleHub/keyfold/api/v1alpha1"
 	renccrypto "github.com/OpScaleHub/keyfold/crypto"
@@ -31,7 +33,68 @@ const keySize = 32 // chacha20poly1305.KeySize; avoids importing x/crypto here j
 const (
 	MaxEntries    = 1024
 	MaxValueBytes = 1 << 20 // 1 MiB per encoded value
+	// MaxTotalBytes caps the plaintext of one object: a Kubernetes Secret
+	// cannot exceed ~1 MiB, so anything bigger would seal fine and then
+	// fail every reconcile forever.
+	MaxTotalBytes = 1 << 20
 )
+
+// validKey matches a Kubernetes Secret data key.
+var validKey = regexp.MustCompile(`^[-._a-zA-Z0-9]+$`)
+
+// canonicalRecipients validates, upper-cases and de-duplicates fingerprints.
+func canonicalRecipients(in []string) ([]string, error) {
+	if len(in) == 0 {
+		return nil, fmt.Errorf("sealer: no recipients given")
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, r := range in {
+		if !gpgutil.ValidFingerprint(r) {
+			return nil, fmt.Errorf("sealer: recipient %q is not a full GPG fingerprint", r)
+		}
+		u := strings.ToUpper(r)
+		if !seen[u] {
+			seen[u] = true
+			out = append(out, u)
+		}
+	}
+	return out, nil
+}
+
+// ValidateSpec checks the structural limits Seal enforces and Unseal, the
+// webhook and the apiserver rely on, without touching any key material.
+func ValidateSpec(spec v1alpha1.GitSecretSpec) error {
+	if strings.TrimSpace(spec.EncryptedKey) == "" {
+		return fmt.Errorf("sealer: spec.encryptedKey is empty")
+	}
+	if len(spec.Recipients) == 0 {
+		return fmt.Errorf("sealer: spec.recipients is empty")
+	}
+	seen := map[string]bool{}
+	for _, r := range spec.Recipients {
+		if !gpgutil.ValidFingerprint(r) {
+			return fmt.Errorf("sealer: spec.recipients entry %q is not a full GPG fingerprint", r)
+		}
+		if u := strings.ToUpper(r); seen[u] {
+			return fmt.Errorf("sealer: spec.recipients lists %s twice", u)
+		} else {
+			seen[u] = true
+		}
+	}
+	if len(spec.EncryptedData) > MaxEntries {
+		return fmt.Errorf("sealer: encryptedData has %d entries, over the %d limit", len(spec.EncryptedData), MaxEntries)
+	}
+	for k, v := range spec.EncryptedData {
+		if !validKey.MatchString(k) {
+			return fmt.Errorf("sealer: encryptedData key %q is not a valid Secret key ([-._a-zA-Z0-9]+)", k)
+		}
+		if len(v) > MaxValueBytes {
+			return fmt.Errorf("sealer: %q: encoded value is %d bytes, over the %d limit", k, len(v), MaxValueBytes)
+		}
+	}
+	return nil
+}
 
 // AAD binds one ciphertext to exactly the object/key it was sealed for, so
 // an entry copied into a different GitSecret (or a renamed/moved one)
@@ -53,13 +116,22 @@ func Seal(namespace, name string, data map[string]string, recipients []string) (
 // SealContext is Seal with a context bounding the gpg wrap step -- for
 // callers on a request path facing untrusted input (keyfold ui).
 func SealContext(ctx context.Context, namespace, name string, data map[string]string, recipients []string) (v1alpha1.GitSecretSpec, error) {
-	if len(recipients) == 0 {
-		return v1alpha1.GitSecretSpec{}, fmt.Errorf("sealer: no recipients given")
+	recipients, err := canonicalRecipients(recipients)
+	if err != nil {
+		return v1alpha1.GitSecretSpec{}, err
 	}
-	for _, r := range recipients {
-		if !gpgutil.ValidFingerprint(r) {
-			return v1alpha1.GitSecretSpec{}, fmt.Errorf("sealer: recipient %q is not a full GPG fingerprint", r)
+	if len(data) > MaxEntries {
+		return v1alpha1.GitSecretSpec{}, fmt.Errorf("sealer: %d keys, over the %d limit", len(data), MaxEntries)
+	}
+	total := 0
+	for k, v := range data {
+		if !validKey.MatchString(k) {
+			return v1alpha1.GitSecretSpec{}, fmt.Errorf("sealer: key %q is not a valid Secret key ([-._a-zA-Z0-9]+)", k)
 		}
+		total += len(k) + len(v)
+	}
+	if total > MaxTotalBytes {
+		return v1alpha1.GitSecretSpec{}, fmt.Errorf("sealer: %d bytes of data, over the %d a Kubernetes Secret can hold", total, MaxTotalBytes)
 	}
 
 	key := make([]byte, keySize)
@@ -126,10 +198,9 @@ func Rewrap(spec v1alpha1.GitSecretSpec, newRecipients []string) (v1alpha1.GitSe
 	if len(newRecipients) == 0 {
 		return v1alpha1.GitSecretSpec{}, fmt.Errorf("sealer: no recipients given")
 	}
-	for _, r := range newRecipients {
-		if !gpgutil.ValidFingerprint(r) {
-			return v1alpha1.GitSecretSpec{}, fmt.Errorf("sealer: recipient %q is not a full GPG fingerprint", r)
-		}
+	newRecipients, err := canonicalRecipients(newRecipients)
+	if err != nil {
+		return v1alpha1.GitSecretSpec{}, err
 	}
 
 	key, err := gpgutil.Decrypt([]byte(spec.EncryptedKey))
@@ -184,6 +255,16 @@ func Unseal(namespace, name string, spec v1alpha1.GitSecretSpec) (map[string]str
 	if spec.EncryptedKey == "" {
 		return nil, fmt.Errorf("sealer: spec.encryptedKey is empty")
 	}
+	// gpg --decrypt also "decrypts" non-encrypted input (a clearsigned or
+	// literal message) with exit 0 and no private key at all; insist the
+	// blob is actually public-key encrypted to someone.
+	n, err := gpgutil.CountRecipients([]byte(spec.EncryptedKey))
+	if err != nil {
+		return nil, fmt.Errorf("sealer: inspect encryptedKey: %w", err)
+	}
+	if n < 1 {
+		return nil, fmt.Errorf("sealer: encryptedKey is not encrypted to any recipient")
+	}
 	key, err := gpgutil.Decrypt([]byte(spec.EncryptedKey))
 	if err != nil {
 		return nil, fmt.Errorf("sealer: unwrap content key: %w", err)
@@ -197,7 +278,11 @@ func Unseal(namespace, name string, spec v1alpha1.GitSecretSpec) (map[string]str
 	}
 
 	data := make(map[string]string, len(spec.EncryptedData))
+	total := 0
 	for k, encoded := range spec.EncryptedData {
+		if !validKey.MatchString(k) {
+			return nil, fmt.Errorf("sealer: encryptedData key %q is not a valid Secret key", k)
+		}
 		if len(encoded) > MaxValueBytes {
 			return nil, fmt.Errorf("sealer: %q: encoded value is %d bytes, over the %d limit", k, len(encoded), MaxValueBytes)
 		}
@@ -208,6 +293,10 @@ func Unseal(namespace, name string, spec v1alpha1.GitSecretSpec) (map[string]str
 		plaintext, err := renccrypto.Open(envelope, key, aad(namespace, name, k))
 		if err != nil {
 			return nil, fmt.Errorf("sealer: %q: %w", k, err)
+		}
+		total += len(k) + len(plaintext)
+		if total > MaxTotalBytes {
+			return nil, fmt.Errorf("sealer: decrypted data exceeds %d bytes", MaxTotalBytes)
 		}
 		data[k] = string(plaintext)
 	}

@@ -3,6 +3,7 @@ package webhook
 import (
 	"context"
 	"fmt"
+	"time"
 
 	admissionregv1 "k8s.io/api/admissionregistration/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -33,8 +34,32 @@ type caBundleInjector struct {
 // NeedLeaderElection makes this run only on the elected leader.
 func (c *caBundleInjector) NeedLeaderElection() bool { return true }
 
+// reinjectInterval is how often the injector re-checks the caBundle, so a
+// ValidatingWebhookConfiguration that is recreated (helm upgrade, manual
+// re-apply) gets this pod's CA back without a controller restart.
+var reinjectInterval = time.Minute
+
 func (c *caBundleInjector) Start(ctx context.Context) error {
-	client := c.mgr.GetClient()
+	if err := c.inject(ctx); err != nil {
+		return err
+	}
+	t := time.NewTicker(reinjectInterval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-t.C:
+			if err := c.inject(ctx); err != nil {
+				ctrl.Log.WithName("webhook").Error(err, "caBundle re-injection failed; will retry")
+			}
+		}
+	}
+}
+
+func (c *caBundleInjector) inject(ctx context.Context) error {
+	client := c.mgr.GetAPIReader()
+	writer := c.mgr.GetClient()
 	var cfg admissionregv1.ValidatingWebhookConfiguration
 	if err := client.Get(ctx, types.NamespacedName{Name: c.webhookConfigName}, &cfg); err != nil {
 		if apierrors.IsNotFound(err) {
@@ -55,7 +80,7 @@ func (c *caBundleInjector) Start(ctx context.Context) error {
 	if !changed {
 		return nil
 	}
-	if err := client.Update(ctx, &cfg); err != nil {
+	if err := writer.Update(ctx, &cfg); err != nil {
 		return fmt.Errorf("webhook: patch caBundle on %s: %w", c.webhookConfigName, err)
 	}
 	ctrl.Log.WithName("webhook").Info("injected caBundle", "name", c.webhookConfigName)

@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/OpScaleHub/keyfold/crypto"
 	"github.com/OpScaleHub/keyfold/internal/config"
@@ -199,13 +200,57 @@ func (c *Context) RotateKeys() (*RotateResult, error) {
 		vp.valNode.Value = k8sValuePrefix + base64.StdEncoding.EncodeToString(env)
 	}
 
+	// Snapshot every file about to be rewritten, so a failure part-way
+	// through can put the repository back on the old key instead of
+	// leaving it split across two keys (which a re-run cannot read).
+	originals := map[string]rotateOriginal{}
+	snapshot := func(rel string, mode os.FileMode) error {
+		abs, err := c.abs(rel)
+		if err != nil {
+			return err
+		}
+		b, err := os.ReadFile(abs)
+		if err != nil {
+			return err
+		}
+		o := rotateOriginal{abs: abs, data: b, mode: mode}
+		// The working tree may be plaintext (unlocked) while the index
+		// holds ciphertext: snapshot both, separately.
+		if staged, err := gitutil.ReadStaged(c.RepoRoot, rel); err == nil {
+			o.index, o.inIndex = staged, true
+		}
+		o.skip, _ = gitutil.IsSkipWorktree(c.RepoRoot, rel)
+		originals[rel] = o
+		return nil
+	}
+	for _, pl := range plans {
+		if err := snapshot(pl.path, pl.mode); err != nil {
+			cleanupStagingKey(c, stagingRef)
+			return result, fmt.Errorf("rotate-keys: snapshot %s: %w", pl.path, err)
+		}
+	}
+	for _, fp := range k8sFilePlans {
+		if err := snapshot(fp.path, fp.mode); err != nil {
+			cleanupStagingKey(c, stagingRef)
+			return result, fmt.Errorf("rotate-keys: snapshot %s: %w", fp.path, err)
+		}
+	}
+	fail := func(path string, err error) (*RotateResult, error) {
+		if rbErr := c.rollbackRotation(originals, result.RotatedFiles); rbErr != nil {
+			return result, fmt.Errorf("rotate-keys: write %s: %w; rollback ALSO failed (%v) -- files %v are under the new key %s, keep it and finish by hand", path, err, rbErr, result.RotatedFiles, stagingRef)
+		}
+		cleanupStagingKey(c, stagingRef)
+		result.RotatedFiles = nil
+		return result, fmt.Errorf("rotate-keys: write %s: %w (rolled back: every file is still under the old key; safe to re-run once fixed)", path, err)
+	}
+
 	for _, pl := range plans {
 		abs, err := c.abs(pl.path)
 		if err != nil {
-			return result, fmt.Errorf("rotate-keys: %w", err)
+			return fail(pl.path, err)
 		}
 		if err := crypto.WriteFileAtomic(abs, sealed[pl.path], pl.mode); err != nil {
-			return result, fmt.Errorf("rotate-keys: write %s (files already rotated: %v — safe to re-run once fixed): %w", pl.path, result.RotatedFiles, err)
+			return fail(pl.path, err)
 		}
 		result.RotatedFiles = append(result.RotatedFiles, pl.path)
 		if sha, err := gitutil.HashObjectWrite(c.RepoRoot, sealed[pl.path]); err == nil {
@@ -220,14 +265,14 @@ func (c *Context) RotateKeys() (*RotateResult, error) {
 	for _, fp := range k8sFilePlans {
 		out, err := yaml.Marshal(fp.doc)
 		if err != nil {
-			return result, fmt.Errorf("rotate-keys: marshal %s: %w", fp.path, err)
+			return fail(fp.path, err)
 		}
 		abs, err := c.abs(fp.path)
 		if err != nil {
-			return result, fmt.Errorf("rotate-keys: %w", err)
+			return fail(fp.path, err)
 		}
 		if err := crypto.WriteFileAtomic(abs, out, fp.mode); err != nil {
-			return result, fmt.Errorf("rotate-keys: write %s (files already rotated: %v — safe to re-run once fixed): %w", fp.path, result.RotatedFiles, err)
+			return fail(fp.path, err)
 		}
 		result.RotatedFiles = append(result.RotatedFiles, fp.path)
 		if sha, err := gitutil.HashObjectWrite(c.RepoRoot, out); err == nil {
@@ -251,6 +296,43 @@ func (c *Context) RotateKeys() (*RotateResult, error) {
 	}
 
 	return result, nil
+}
+
+type rotateOriginal struct {
+	abs     string
+	data    []byte // working-tree bytes
+	mode    os.FileMode
+	index   []byte // index blob bytes, if inIndex
+	inIndex bool
+	skip    bool // skip-worktree was set
+}
+
+// rollbackRotation restores the pre-rotation bytes of every rotated path,
+// in the working tree and the index.
+func (c *Context) rollbackRotation(originals map[string]rotateOriginal, rotated []string) error {
+	var errs []string
+	for _, rel := range rotated {
+		o, ok := originals[rel]
+		if !ok {
+			continue
+		}
+		if err := crypto.WriteFileAtomic(o.abs, o.data, o.mode); err != nil {
+			errs = append(errs, rel+": "+err.Error())
+			continue
+		}
+		if o.inIndex {
+			if sha, err := gitutil.HashObjectWrite(c.RepoRoot, o.index); err == nil {
+				_ = gitutil.UpdateIndexBlob(c.RepoRoot, sha, rel)
+			}
+			if o.skip {
+				_ = gitutil.SetSkipWorktree(c.RepoRoot, rel, true)
+			}
+		}
+	}
+	if len(errs) > 0 {
+		return fmt.Errorf("%s", strings.Join(errs, "; "))
+	}
+	return nil
 }
 
 // PersistGPGRecipients saves c.Config's current (already-merged, global

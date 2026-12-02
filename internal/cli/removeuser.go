@@ -23,6 +23,19 @@ func (c *Context) RemoveUser(recipient string) (*RemoveUserResult, error) {
 	if c.Config.KeyBackend != "gpg" {
 		return nil, fmt.Errorf("removeuser: only supported with key_backend: gpg")
 	}
+	// gpg_recipients from the machine-local global config are re-merged on
+	// every load, so removing the fingerprint only from the repo config
+	// would silently re-grant access on the next rewrap (threat T4).
+	if global, gpath, err := config.GlobalRecipients(); err != nil {
+		return nil, fmt.Errorf("removeuser: read global config: %w", err)
+	} else {
+		for _, g := range global {
+			if strings.EqualFold(g, recipient) {
+				return nil, fmt.Errorf("removeuser: %s is also listed in the global config %s, which is merged into every repository -- remove it there first, then re-run", strings.ToUpper(recipient), gpath)
+			}
+		}
+	}
+
 	// Remove every case-variant of the fingerprint: a lowercase duplicate
 	// left behind would silently keep the "removed" key as a recipient.
 	var updated []string

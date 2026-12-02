@@ -41,6 +41,7 @@ func writeK8sSkeleton(t *testing.T, root, path, name string) {
 kind: Secret
 metadata:
   name: %s
+  namespace: prod
 stringData: {}
 `, name))
 }
@@ -65,6 +66,7 @@ func TestEncryptDecryptK8sValueRoundTrip(t *testing.T) {
 kind: Secret
 metadata:
   name: app
+  namespace: prod
 stringData:
   OIDC_CLIENT_SECRET: %q
   PLAIN_NOTE: not-a-secret
@@ -113,6 +115,7 @@ func TestDecryptK8sManifestRejectsRetargetedIdentity(t *testing.T) {
 kind: Secret
 metadata:
   name: attacker-copy
+  namespace: prod
 stringData:
   DB_PASSWORD: %q
 `, blob)
@@ -190,6 +193,7 @@ stringData:
   DB_PASSWORD: &pw %q
 metadata:
   name: app
+  namespace: prod
   annotations:
     leaked: *pw
 `, blob)
@@ -222,6 +226,7 @@ func TestPreCommitAndVerifyCatchUnencryptedK8sSecretValue(t *testing.T) {
 kind: Secret
 metadata:
   name: app
+  namespace: prod
 stringData:
   OIDC_CLIENT_SECRET: %q
   ZARRINPAL_MERCHANT_ID: CHANGE_ME
@@ -284,6 +289,7 @@ func TestPreCommitAndVerifyAllowAllowlistedK8sPlaintextKey(t *testing.T) {
 kind: Secret
 metadata:
   name: app
+  namespace: prod
 stringData:
   OIDC_CLIENT_SECRET: %q
   PLAIN_NOTE: not-a-secret
@@ -328,6 +334,7 @@ func TestDecryptK8sManifestRejectsSwappedCiphertext(t *testing.T) {
 kind: Secret
 metadata:
   name: app
+  namespace: prod
 stringData:
   OIDC_CLIENT_SECRET: %q
   WEBHOOK_SIGNING_KEY: %q
@@ -350,6 +357,7 @@ func TestDecryptK8sManifestErrorsWhenNoCiphertextMatched(t *testing.T) {
 kind: Secret
 metadata:
   name: app
+  namespace: prod
 stringData:
   PLAIN_NOTE: not-a-secret
 `)
@@ -375,6 +383,7 @@ func TestRotateKeysReencryptsK8sManifestValues(t *testing.T) {
 kind: Secret
 metadata:
   name: app
+  namespace: prod
 stringData:
   OIDC_CLIENT_SECRET: %q
   PLAIN_NOTE: not-a-secret
@@ -432,6 +441,7 @@ func TestK8sValueOpsRejectPathNotInK8sSecretPaths(t *testing.T) {
 kind: Secret
 metadata:
   name: app
+  namespace: prod
 stringData:
   PLAIN_NOTE: not-a-secret
 `)

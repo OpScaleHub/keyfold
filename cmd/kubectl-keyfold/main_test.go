@@ -193,7 +193,7 @@ func TestKubectlSecretEncryptValueThenView(t *testing.T) {
 	// encrypt-value now binds ciphertext to the object identity (issue
 	// #23), so the manifest must already declare apiVersion/kind/
 	// metadata.name before a value can be encrypted for it.
-	writeRepoFile(t, repo, "deploy/app-secret.yaml", "apiVersion: v1\nkind: Secret\nmetadata:\n  name: app\nstringData: {}\n")
+	writeRepoFile(t, repo, "deploy/app-secret.yaml", "apiVersion: v1\nkind: Secret\nmetadata:\n  name: app\n  namespace: prod\nstringData: {}\n")
 
 	out, stderr, code := runBinStdin(t, kubectlSecretBin, repo, "s3cr3t-value", "encrypt-value", "-f", "deploy/app-secret.yaml", "-k", "OIDC_CLIENT_SECRET")
 	if code != 0 {
@@ -204,7 +204,7 @@ func TestKubectlSecretEncryptValueThenView(t *testing.T) {
 		t.Fatalf("encrypt-value output = %q, want repo-enc:v1: prefix", blob)
 	}
 
-	manifest := "apiVersion: v1\nkind: Secret\nmetadata:\n  name: app\nstringData:\n  OIDC_CLIENT_SECRET: \"" + blob + "\"\n  PLAIN_NOTE: not-a-secret\n"
+	manifest := "apiVersion: v1\nkind: Secret\nmetadata:\n  name: app\n  namespace: prod\nstringData:\n  OIDC_CLIENT_SECRET: \"" + blob + "\"\n  PLAIN_NOTE: not-a-secret\n"
 	writeRepoFile(t, repo, "deploy/app-secret.yaml", manifest)
 
 	out, stderr, code = runBin(t, kubectlSecretBin, repo, "view", "-f", "deploy/app-secret.yaml")
@@ -231,7 +231,7 @@ func TestKubectlSecretEncryptValueFromFile(t *testing.T) {
 		t.Fatalf("git-keyfold init failed")
 	}
 	addK8sSecretPath(t, repo, "deploy/app-secret.yaml")
-	writeRepoFile(t, repo, "deploy/app-secret.yaml", "apiVersion: v1\nkind: Secret\nmetadata:\n  name: app\nstringData: {}\n")
+	writeRepoFile(t, repo, "deploy/app-secret.yaml", "apiVersion: v1\nkind: Secret\nmetadata:\n  name: app\n  namespace: prod\nstringData: {}\n")
 
 	valueFile := filepath.Join(t.TempDir(), "value.txt")
 	if err := os.WriteFile(valueFile, []byte("s3cr3t-value\n"), 0o600); err != nil {
@@ -247,7 +247,7 @@ func TestKubectlSecretEncryptValueFromFile(t *testing.T) {
 		t.Fatalf("encrypt-value --value-file output = %q, want repo-enc:v1: prefix", blob)
 	}
 
-	manifest := "apiVersion: v1\nkind: Secret\nmetadata:\n  name: app\nstringData:\n  OIDC_CLIENT_SECRET: \"" + blob + "\"\n"
+	manifest := "apiVersion: v1\nkind: Secret\nmetadata:\n  name: app\n  namespace: prod\nstringData:\n  OIDC_CLIENT_SECRET: \"" + blob + "\"\n"
 	writeRepoFile(t, repo, "deploy/app-secret.yaml", manifest)
 
 	out, stderr, code = runBin(t, kubectlSecretBin, repo, "view", "-f", "deploy/app-secret.yaml")
@@ -316,7 +316,7 @@ func TestKubectlSecretRejectsFileNotInK8sSecretPaths(t *testing.T) {
 	if _, _, code := runBin(t, gitSecretBin, repo, "init", "secrets/**"); code != 0 {
 		t.Fatalf("git-keyfold init failed")
 	}
-	writeRepoFile(t, repo, "deploy/app-secret.yaml", "apiVersion: v1\nkind: Secret\nmetadata:\n  name: app\nstringData:\n  PLAIN_NOTE: not-a-secret\n")
+	writeRepoFile(t, repo, "deploy/app-secret.yaml", "apiVersion: v1\nkind: Secret\nmetadata:\n  name: app\n  namespace: prod\nstringData:\n  PLAIN_NOTE: not-a-secret\n")
 
 	_, stderr, code := runBin(t, kubectlSecretBin, repo, "view", "-f", "deploy/app-secret.yaml")
 	if code == 0 {

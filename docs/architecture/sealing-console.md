@@ -59,6 +59,13 @@ runs under a 30s deadline, and ships a `NetworkPolicy` that locks egress to DNS.
 Restrict ingress too with `sealUi.networkPolicy.allowFrom` if you do not want
 every pod in the cluster able to reach it.
 
+The UI only answers requests whose `Host` is `localhost`, an IP literal, or a
+name listed in `sealUi.allowedHosts` (`--allowed-hosts`), and refuses
+cross-origin POSTs, so a page in an operator's browser cannot reach it through
+DNS rebinding. Responses carry a strict CSP, `X-Frame-Options: DENY`,
+`nosniff` and `Cache-Control: no-store`, and the form clears the entered values
+once a manifest has been produced.
+
 ## The keyring
 
 `keyringConfigMap` names a `ConfigMap` with a `keyring.yaml` key in the

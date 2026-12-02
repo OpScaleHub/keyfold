@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
-	sigsyaml "sigs.k8s.io/yaml"
 
 	"github.com/OpScaleHub/keyfold/api/v1alpha1"
 	"github.com/OpScaleHub/keyfold/internal/gpgutil"
@@ -81,7 +80,7 @@ func readGitSecret(path string) (*v1alpha1.GitSecret, error) {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
 	var gs v1alpha1.GitSecret
-	if err := sigsyaml.Unmarshal(raw, &gs); err != nil {
+	if err := strictUnmarshal(raw, &gs); err != nil {
 		return nil, fmt.Errorf("parse %s as a GitSecret manifest: %w", path, err)
 	}
 	if gs.Kind != "" && gs.Kind != "GitSecret" {
@@ -142,7 +141,7 @@ func readSingleGitSecret(path string) (*v1alpha1.GitSecret, error) {
 		return nil, fmt.Errorf("%s holds %d YAML documents; bulk mode only rewrites single-document GitSecret files", path, n)
 	}
 	var gs v1alpha1.GitSecret
-	if err := sigsyaml.Unmarshal(raw, &gs); err != nil {
+	if err := strictUnmarshal(raw, &gs); err != nil {
 		return nil, fmt.Errorf("parse %s: %w", path, err)
 	}
 	if gs.Kind != "GitSecret" {

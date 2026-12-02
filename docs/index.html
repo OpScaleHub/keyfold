@@ -552,6 +552,7 @@ recipients
             <li>Plaintext in logs, events, status or metrics</li>
             <li>A secret that only one machine could ever decrypt</li>
             <li>Silently clobbering a <code>Secret</code> Keyfold doesn't own</li>
+            <li>A tampered keyring: https only, every embedded public key checked against its fingerprint</li>
           </ul>
         </div>
         <div>
@@ -585,11 +586,11 @@ kubectl -n keyfold-system create secret generic keyfold-gpg \
   --from-file=private.asc=controller.asc
 
 helm install keyfold oci://ghcr.io/opscalehub/charts/keyfold \
-  --version <span data-latest-chart>0.11.0</span> --namespace keyfold-system \
+  --version <span data-latest-chart>0.12.0</span> --namespace keyfold-system \
   --set gpgPrivateKey.existingSecret=keyfold-gpg</pre>
           </div>
           <ul class="req-list">
-            <li>Runs under Pod Security <code>restricted</code>; signed images</li>
+            <li>Runs under Pod Security <code>restricted</code>; signed images and chart; caches only the Secrets it manages</li>
             <li>Optional: admission webhook, public-key publishing, sealing UI</li>
             <li><a class="footnote-link" href="https://github.com/OpScaleHub/keyfold/blob/main/charts/keyfold/README.md" target="_blank" rel="noopener">Chart README</a> · <a class="footnote-link" href="https://github.com/OpScaleHub/keyfold/blob/main/docs/getting-started/quickstart.md" target="_blank" rel="noopener">quickstart</a></li>
           </ul>
@@ -610,7 +611,7 @@ helm install keyfold oci://ghcr.io/opscalehub/charts/keyfold \
 cosign verify \
   --certificate-identity-regexp '^https://github.com/OpScaleHub/keyfold/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/opscalehub/keyfold-controller:&lt;tag&gt;</pre>
+  ghcr.io/opscalehub/keyfold-controller:&lt;tag&gt;   # same flags for ghcr.io/opscalehub/charts/keyfold:&lt;version&gt;</pre>
           </div>
         </div>
       </div>

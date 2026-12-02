@@ -21,7 +21,6 @@ import (
 
 	"gopkg.in/yaml.v3"
 	corev1 "k8s.io/api/core/v1"
-	sigsyaml "sigs.k8s.io/yaml"
 
 	"github.com/OpScaleHub/keyfold/api/v1alpha1"
 	"github.com/OpScaleHub/keyfold/internal/gpgutil"
@@ -157,7 +156,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fromSecretFile := fs.String("from-secret-file", "", "path to an existing Secret manifest to seal (- for stdin)")
 	fromEnvFile := fs.String("from-env-file", "", "path to a KEY=VALUE file to seal")
 	rewrapFile := fs.String("rewrap", "", "path to an existing GitSecret manifest to rewrap to a new --recipient list, without re-encrypting its values (- for stdin)")
-	keyringFile := fs.String("keyring", "", "path to a keyring file (or http(s):// URL) listing recipients (fingerprint + optional role); used in addition to any --recipient flags")
+	keyringFile := fs.String("keyring", "", "path to a keyring file (or https:// URL) listing recipients (fingerprint + optional role); used in addition to any --recipient flags")
 	sourceRevision := fs.String("source-revision", "", "override the provenance revision annotation (default: the current git HEAD, if run inside a repo)")
 	noProvenance := fs.Bool("no-provenance", false, "do not stamp the source-revision / source-repo provenance annotations")
 	showVersion := fs.Bool("version", false, "print version and exit")
@@ -359,7 +358,7 @@ func runRewrap(path string, recipients []string, stdout, stderr io.Writer) int {
 	}
 
 	var gs v1alpha1.GitSecret
-	if err := sigsyaml.Unmarshal(raw, &gs); err != nil {
+	if err := strictUnmarshal(raw, &gs); err != nil {
 		fmt.Fprintln(stderr, "error: parse", path, "as a GitSecret manifest:", err)
 		return exitError
 	}
@@ -448,6 +447,9 @@ func readSecretFile(path string) (map[string]string, string, string, error) {
 	}
 
 	var sm secretManifest
+	if err := checkYAML(raw); err != nil {
+		return nil, "", "", fmt.Errorf("%s: %w", path, err)
+	}
 	if err := yaml.Unmarshal(raw, &sm); err != nil {
 		return nil, "", "", fmt.Errorf("parse %s: %w", path, err)
 	}

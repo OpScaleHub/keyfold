@@ -103,6 +103,12 @@ func parseColonKeys(output []byte, primaryRecord string) []SecretKey {
 	var keys []SecretKey
 	var current *SecretKey
 	expectPrimaryFpr := false
+	skip := false // current key is revoked/expired/invalid/disabled
+	flush := func() {
+		if current != nil && !skip {
+			keys = append(keys, *current)
+		}
+	}
 
 	for _, line := range strings.Split(string(output), "\n") {
 		fields := strings.Split(line, ":")
@@ -111,11 +117,12 @@ func parseColonKeys(output []byte, primaryRecord string) []SecretKey {
 		}
 		switch fields[0] {
 		case primaryRecord:
-			if current != nil {
-				keys = append(keys, *current)
-			}
+			flush()
 			current = &SecretKey{}
 			expectPrimaryFpr = true
+			// Field 2 is validity: r=revoked, e=expired, i=invalid,
+			// d=disabled -- none of which can be a recipient.
+			skip = len(fields) > 1 && strings.ContainsAny(fields[1], "reid")
 		case "fpr":
 			if current != nil && expectPrimaryFpr && len(fields) > 9 {
 				current.Fingerprint = fields[9]
@@ -123,14 +130,24 @@ func parseColonKeys(output []byte, primaryRecord string) []SecretKey {
 			}
 		case "uid":
 			if current != nil && len(fields) > 9 && fields[9] != "" {
-				current.UserIDs = append(current.UserIDs, fields[9])
+				current.UserIDs = append(current.UserIDs, sanitizeUID(fields[9]))
 			}
 		}
 	}
-	if current != nil {
-		keys = append(keys, *current)
-	}
+	flush()
 	return keys
+}
+
+// sanitizeUID drops control characters (C0, DEL, C1) from a key's user
+// ID, so printing it cannot inject terminal escape sequences (e.g. OSC 52
+// clipboard writes) from an attacker-supplied key.
+func sanitizeUID(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r < 0x20 || (r >= 0x7f && r <= 0x9f) {
+			return -1
+		}
+		return r
+	}, s)
 }
 
 // Decrypt unwraps a gpg-encrypted blob using whatever local secret key

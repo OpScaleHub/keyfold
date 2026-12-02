@@ -16,6 +16,7 @@ type SecretTarget struct {
 	// Type is the Kubernetes Secret type applied to the target Secret.
 	// Defaults to Opaque.
 	// +optional
+	// +kubebuilder:validation:XValidation:rule="self != 'kubernetes.io/service-account-token'",message="service-account-token Secrets are managed by the token controller and cannot be a GitSecret target"
 	Type corev1.SecretType `json:"type,omitempty"`
 
 	// Adopt lets the controller take over a Secret that already exists and
@@ -56,6 +57,7 @@ type GitSecretSpec struct {
 	// +optional
 	// +listType=set
 	// +kubebuilder:validation:MaxItems=64
+	// +kubebuilder:validation:items:Pattern=`^([0-9A-Fa-f]{40}|[0-9A-Fa-f]{64})$`
 	Recipients []string `json:"recipients,omitempty"`
 
 	// EncryptedData holds one ciphertext per target Secret key. Each value

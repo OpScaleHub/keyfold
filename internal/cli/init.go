@@ -4,6 +4,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/OpScaleHub/keyfold/crypto"
 
 	"github.com/OpScaleHub/keyfold/internal/config"
 	"github.com/OpScaleHub/keyfold/internal/gitutil"
@@ -123,6 +124,9 @@ func Init(opts InitOptions) (*InitResult, error) {
 		return nil, fmt.Errorf("init: check existing key: %w", err)
 	}
 
+	if err := ensureGitignored(root, crypto.TempPrefix+"*"); err != nil {
+		return nil, fmt.Errorf("init: update .gitignore: %w", err)
+	}
 	if cfg.KeyBackend == "file" {
 		if err := ensureGitignored(root, cfg.KeySource); err != nil {
 			return nil, fmt.Errorf("init: update .gitignore: %w", err)

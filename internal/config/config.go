@@ -277,6 +277,24 @@ func MergeGlobalFor(name string, repo *Config) (*Config, error) {
 	return cfg, nil
 }
 
+// GlobalRecipients returns the gpg_recipients contributed by the
+// machine-local global config (upper-cased) and that file's path. A
+// missing global config yields no recipients and no error.
+func GlobalRecipients() ([]string, string, error) {
+	path, err := GlobalPath()
+	if err != nil {
+		return nil, "", nil
+	}
+	g, err := loadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, path, nil
+		}
+		return nil, path, err
+	}
+	return canonicalFingerprints(g.GPGRecipients), path, nil
+}
+
 func loadFile(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -372,7 +390,7 @@ func (c *Config) Validate() error {
 		}
 	}
 	for _, p := range append(append([]string{}, c.Patterns...), c.Exclude...) {
-		if _, err := filepath.Match(lastSegment(p), "x"); err != nil {
+		if err := validatePattern(p); err != nil {
 			return fmt.Errorf("config: invalid glob pattern %q: %w", p, err)
 		}
 	}

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -48,7 +49,7 @@ func TestUI_ConfigAndSeal(t *testing.T) {
 		Data:       map[string]string{"K": "v"},
 	})
 	rec = httptest.NewRecorder()
-	srv.handleSeal(rec, httptest.NewRequest(http.MethodPost, "/api/seal", bytes.NewReader(body)))
+	srv.handleSeal(rec, jsonReq(http.MethodPost, bytes.NewReader(body)))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("seal = %d: %s", rec.Code, rec.Body)
 	}
@@ -102,7 +103,7 @@ func TestUI_SealRejections(t *testing.T) {
 				rdr = bytes.NewReader(b)
 			}
 			rec := httptest.NewRecorder()
-			srv.handleSeal(rec, httptest.NewRequest(method, "/api/seal", rdr))
+			srv.handleSeal(rec, jsonReq(method, rdr))
 			if rec.Code != c.code {
 				t.Fatalf("code = %d, want %d (%s)", rec.Code, c.code, rec.Body)
 			}
@@ -143,7 +144,7 @@ func TestUI_SealConcurrencyCap(t *testing.T) {
 		Data:       map[string]string{"K": "v"},
 	})
 	rec := httptest.NewRecorder()
-	srv.handleSeal(rec, httptest.NewRequest(http.MethodPost, "/api/seal", bytes.NewReader(body)))
+	srv.handleSeal(rec, jsonReq(http.MethodPost, bytes.NewReader(body)))
 	if rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("at-capacity seal = %d, want 429 (%s)", rec.Code, rec.Body)
 	}
@@ -156,7 +157,7 @@ func TestUI_SealConcurrencyCap(t *testing.T) {
 	// we're only checking it's no longer 429).
 	<-srv.sealSlots
 	rec = httptest.NewRecorder()
-	srv.handleSeal(rec, httptest.NewRequest(http.MethodPost, "/api/seal", bytes.NewReader(body)))
+	srv.handleSeal(rec, jsonReq(http.MethodPost, bytes.NewReader(body)))
 	if rec.Code == http.StatusTooManyRequests {
 		t.Fatalf("seal still 429 after slot freed")
 	}
@@ -172,7 +173,7 @@ func TestUI_SealRejectsTooManyRecipients(t *testing.T) {
 	}
 	body, _ := json.Marshal(sealRequest{Namespace: "n", Name: "x", Recipients: recips, Data: map[string]string{"K": "v"}})
 	rec := httptest.NewRecorder()
-	srv.handleSeal(rec, httptest.NewRequest(http.MethodPost, "/api/seal", bytes.NewReader(body)))
+	srv.handleSeal(rec, jsonReq(http.MethodPost, bytes.NewReader(body)))
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "too many recipients") {
 		t.Fatalf("too many recipients: %d %s", rec.Code, rec.Body)
 	}
@@ -190,7 +191,7 @@ func TestUI_SealRejectsOversizedInput(t *testing.T) {
 	}
 	b, _ := json.Marshal(sealRequest{Namespace: "n", Name: "x", Recipients: []keyringEntry{{Fingerprint: fpr}}, Data: big})
 	rec := httptest.NewRecorder()
-	srv.handleSeal(rec, httptest.NewRequest(http.MethodPost, "/api/seal", bytes.NewReader(b)))
+	srv.handleSeal(rec, jsonReq(http.MethodPost, bytes.NewReader(b)))
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "too many keys") {
 		t.Fatalf("oversized key count: %d %s", rec.Code, rec.Body)
 	}
@@ -227,6 +228,42 @@ func TestUI_IsolatedKeyringFailsFast(t *testing.T) {
 		}
 		if !strings.Contains(stderr.String(), c.want) {
 			t.Errorf("%s: stderr %q does not mention %q", c.name, stderr.String(), c.want)
+		}
+	}
+}
+
+func jsonReq(method string, body io.Reader) *http.Request {
+	r := httptest.NewRequest(method, "/api/seal", body)
+	r.Header.Set("Content-Type", "application/json")
+	return r
+}
+
+func TestGuardUI(t *testing.T) {
+	h := guardUI(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}), splitHosts("seal.example.internal"))
+	cases := []struct {
+		host, origin string
+		want         int
+	}{
+		{"localhost:8765", "", 200},
+		{"127.0.0.1:8765", "http://127.0.0.1:8765", 200},
+		{"10.1.2.3:8080", "", 200},
+		{"seal.example.internal", "", 200},
+		{"attacker.example:8765", "", http.StatusMisdirectedRequest},
+		{"localhost:8765", "http://attacker.example", http.StatusForbidden},
+	}
+	for _, c := range cases {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.Host = c.host
+		if c.origin != "" {
+			r.Header.Set("Origin", c.origin)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, r)
+		if rec.Code != c.want {
+			t.Errorf("host=%s origin=%s: %d, want %d", c.host, c.origin, rec.Code, c.want)
+		}
+		if rec.Header().Get("X-Frame-Options") != "DENY" {
+			t.Error("missing security headers")
 		}
 	}
 }

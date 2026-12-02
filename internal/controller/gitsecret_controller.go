@@ -7,11 +7,13 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
@@ -36,6 +38,26 @@ const conditionReady = "Ready"
 // cmd/keyfold-controller).
 type GitSecretReconciler struct {
 	client.Client
+	// Reader, if set, is an uncached reader (mgr.GetAPIReader()). The
+	// manager's Secret cache only holds Secrets carrying ManagedByLabel, so
+	// a pre-existing unlabelled Secret with the target's name (a collision,
+	// or one to adopt) is only visible through it. Nil falls back to Client.
+	Reader client.Reader
+}
+
+// ManagedByLabel/ManagedByValue mark every Secret this controller writes.
+// The controller's Secret informer is restricted to this label so it does
+// not cache every Secret in the cluster (threat T9).
+const (
+	ManagedByLabel = "app.kubernetes.io/managed-by"
+	ManagedByValue = "keyfold-controller"
+)
+
+func (r *GitSecretReconciler) reader() client.Reader {
+	if r.Reader != nil {
+		return r.Reader
+	}
+	return r.Client
 }
 
 // Reconcile implements the controller-runtime reconcile loop: fetch the
@@ -67,7 +89,12 @@ func (r *GitSecretReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	if targetName == "" {
 		targetName = gs.Name
 	}
-	gs.Status.TargetName = targetName
+	// status.TargetName records the Secret actually written; it only moves
+	// on success, so a rename that fails part-way still knows which old
+	// Secret to clean up on the next attempt.
+	if gs.Status.TargetName == "" {
+		gs.Status.TargetName = targetName
+	}
 
 	// Mirror the declared recipient set into status regardless of what
 	// happens below, so `kubectl get gitsecret` shows who can decrypt an
@@ -86,7 +113,7 @@ func (r *GitSecretReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	data, unsealErr := sealer.Unseal(gs.Namespace, gs.Name, gs.Spec)
 	if unsealErr != nil {
 		logger.Error(unsealErr, "unseal failed", "gitsecret", req.NamespacedName)
-		r.setCondition(&gs, metav1.ConditionFalse, "UnsealFailed", unsealErr.Error())
+		r.setCondition(&gs, metav1.ConditionFalse, "UnsealFailed", safeMessage(unsealErr))
 		if statusErr := r.persistStatus(ctx, &gs, origStatus); statusErr != nil {
 			logger.Error(statusErr, "failed to record UnsealFailed status")
 		}
@@ -106,27 +133,27 @@ func (r *GitSecretReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	// with spec.target.adopt; otherwise report the collision and leave it
 	// untouched.
 	var existing corev1.Secret
-	getErr := r.Get(ctx, types.NamespacedName{Namespace: gs.Namespace, Name: targetName}, &existing)
+	exists := false
+	getErr := r.reader().Get(ctx, types.NamespacedName{Namespace: gs.Namespace, Name: targetName}, &existing)
 	switch {
 	case getErr == nil:
+		exists = true
 		owner := metav1.GetControllerOf(&existing)
 		ownedByThis := owner != nil && owner.Kind == "GitSecret" && owner.Name == gs.Name && owner.UID == gs.UID
 		if !ownedByThis && ownedByLegacyNamesake(owner, gs.Name) {
 			// Migration from the pre-rename API group: the same object,
 			// re-applied under the new group, takes over the Secret its
-			// predecessor created. Drop the old controller reference first
-			// (SetControllerReference refuses a second controller), so the
-			// Secret survives when the old GitSecret is deleted.
+			// predecessor created. The old controller reference is dropped
+			// in the same write that applies this object's data (below), so
+			// there is no half-adopted intermediate state.
 			existing.OwnerReferences = withoutOwner(existing.OwnerReferences, owner.UID)
-			if err := r.Update(ctx, &existing); err != nil {
-				return ctrl.Result{}, fmt.Errorf("release Secret/%s from its pre-rename GitSecret: %w", targetName, err)
-			}
 			logger.Info("adopting target Secret from pre-rename GitSecret", "gitsecret", req.NamespacedName, "secret", targetName, "legacyAPIVersion", owner.APIVersion)
 			ownedByThis = true
 		}
 		if !ownedByThis && !gs.Spec.Target.Adopt {
 			msg := fmt.Sprintf("Secret/%s already exists and is not managed by this GitSecret; set spec.target.adopt to take it over", targetName)
 			logger.Info("target Secret conflict", "gitsecret", req.NamespacedName, "secret", targetName)
+			gs.Status.ObservedGeneration = gs.Generation
 			r.setCondition(&gs, metav1.ConditionFalse, "TargetConflict", msg)
 			if statusErr := r.persistStatus(ctx, &gs, origStatus); statusErr != nil {
 				logger.Error(statusErr, "failed to record TargetConflict status")
@@ -134,59 +161,35 @@ func (r *GitSecretReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 			return ctrl.Result{}, nil
 		}
 	case !apierrors.IsNotFound(getErr):
-		return ctrl.Result{}, fmt.Errorf("get target Secret: %w", getErr)
+		return r.failTransient(ctx, &gs, origStatus, "TargetReadFailed", fmt.Errorf("get target Secret: %w", getErr))
 	}
 
-	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      targetName,
-			Namespace: gs.Namespace,
-		},
-	}
-
-	result, err := controllerutil.CreateOrUpdate(ctx, r.Client, secret, func() error {
-		secret.Type = gs.Spec.Target.Type
-		if secret.Type == "" {
-			secret.Type = corev1.SecretTypeOpaque
-		}
-		// Kubernetes' apiserver *merges* StringData into the existing
-		// Data map on write -- it does not clear keys already present
-		// in Data that StringData doesn't mention. Left alone, that
-		// means a key injected directly into .data out-of-band (a
-		// `kubectl patch`, a bug in something else touching this
-		// Secret) survives every reconcile forever, silently, since
-		// CreateOrUpdate only ever adds/overwrites the keys this
-		// GitSecret actually declares. Clearing Data first forces every
-		// reconcile to produce a full mirror of gs.Spec.EncryptedData,
-		// not a merge on top of whatever was already there -- confirmed
-		// necessary by testing this drift-correction path against a
-		// real cluster, not just the fake client (which doesn't
-		// reproduce the apiserver's StringData-merge behavior at all).
-		secret.Data = nil
-		secret.StringData = data
-		// Owning the target Secret (rather than ESO's adopt-in-place
-		// Merge/Retain pattern) is deliberate here: a GitSecret created
-		// fresh is the sole source of truth for its target, so deleting
-		// it should delete the Secret too.
-		// Taking over a Secret this GitSecret does not already own is
-		// gated on spec.target.adopt and checked above -- by the time
-		// CreateOrUpdate runs here, either the Secret is ours, it does
-		// not exist, or the operator opted in.
-		return controllerutil.SetControllerReference(&gs, secret, r.Client.Scheme())
-	})
+	secretWritten, err := r.applyTarget(ctx, &gs, targetName, data, exists, &existing)
 	if err != nil {
 		logger.Error(err, "failed to create/update target Secret")
-		r.setCondition(&gs, metav1.ConditionFalse, "ApplyFailed", err.Error())
-		if statusErr := r.persistStatus(ctx, &gs, origStatus); statusErr != nil {
-			logger.Error(statusErr, "failed to record ApplyFailed status")
+		if apierrors.IsInvalid(err) || apierrors.IsBadRequest(err) {
+			// The apiserver rejected the Secret itself (e.g. a kubernetes.io/tls
+			// type missing tls.key): retrying cannot help until the spec
+			// changes, which re-triggers reconcile through the watch.
+			_, _ = r.failTransient(ctx, &gs, origStatus, "ApplyRejected", err)
+			return ctrl.Result{}, nil
 		}
-		return ctrl.Result{}, err
+		return r.failTransient(ctx, &gs, origStatus, "ApplyFailed", err)
 	}
-	secretWritten := result != controllerutil.OperationResultNone
 	if secretWritten {
-		logger.Info("target Secret synced", "gitsecret", req.NamespacedName, "secret", targetName, "op", result)
+		logger.Info("target Secret synced", "gitsecret", req.NamespacedName, "secret", targetName)
 	}
 
+	// spec.target.name changed: remove the previous target, but only if it
+	// is still controlled by this exact GitSecret.
+	if prev := origStatus.TargetName; prev != "" && prev != targetName {
+		if err := r.deleteOwnedSecret(ctx, &gs, prev); err != nil {
+			return r.failTransient(ctx, &gs, origStatus, "CleanupFailed", fmt.Errorf("delete previous target Secret/%s: %w", prev, err))
+		}
+		logger.Info("deleted previous target Secret after rename", "gitsecret", req.NamespacedName, "secret", prev)
+	}
+
+	gs.Status.TargetName = targetName
 	gs.Status.ObservedGeneration = gs.Generation
 	gs.Status.SyncedKeys = len(data)
 	r.setCondition(&gs, metav1.ConditionTrue, "Synced", fmt.Sprintf("decrypted %d key(s) into Secret/%s", len(data), targetName))
@@ -203,6 +206,107 @@ func (r *GitSecretReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	}
 
 	return ctrl.Result{}, nil
+}
+
+// applyTarget creates or updates the target Secret in a single write and
+// reports whether anything was written.
+func (r *GitSecretReconciler) applyTarget(ctx context.Context, gs *gitsecretv1alpha1.GitSecret, name string, data map[string]string, exists bool, existing *corev1.Secret) (bool, error) {
+	secret := existing.DeepCopy()
+	if !exists {
+		secret = &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: gs.Namespace}}
+	}
+	before := secret.DeepCopy()
+
+	if secret.Labels == nil {
+		secret.Labels = map[string]string{}
+	}
+	secret.Labels[ManagedByLabel] = ManagedByValue
+	typ := gs.Spec.Target.Type
+	if typ == "" {
+		typ = corev1.SecretTypeOpaque
+	}
+	if exists && secret.Type != "" && secret.Type != typ {
+		// Secret.type is immutable once created.
+		return false, fmt.Errorf("Secret/%s has type %q but spec.target.type is %q; type is immutable -- delete the Secret to change it", name, secret.Type, typ)
+	}
+	secret.Type = typ
+	// Always mirror exactly: drop any key injected out-of-band.
+	secret.Data = make(map[string][]byte, len(data))
+	for k, v := range data {
+		secret.Data[k] = []byte(v)
+	}
+	secret.StringData = nil
+	if err := controllerutil.SetControllerReference(gs, secret, r.Client.Scheme()); err != nil {
+		return false, err
+	}
+
+	if !exists {
+		return true, r.Create(ctx, secret)
+	}
+	if equality.Semantic.DeepEqual(before.Data, secret.Data) &&
+		equality.Semantic.DeepEqual(before.Labels, secret.Labels) &&
+		equality.Semantic.DeepEqual(before.OwnerReferences, secret.OwnerReferences) {
+		return false, nil
+	}
+	return true, r.Update(ctx, secret)
+}
+
+// deleteOwnedSecret deletes Secret name if this GitSecret controls it.
+func (r *GitSecretReconciler) deleteOwnedSecret(ctx context.Context, gs *gitsecretv1alpha1.GitSecret, name string) error {
+	var old corev1.Secret
+	if err := r.reader().Get(ctx, types.NamespacedName{Namespace: gs.Namespace, Name: name}, &old); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	owner := metav1.GetControllerOf(&old)
+	if owner == nil || owner.Kind != "GitSecret" || owner.UID != gs.UID {
+		return nil
+	}
+	return client.IgnoreNotFound(r.Delete(ctx, &old, client.Preconditions{UID: &old.UID}))
+}
+
+// failTransient records Ready=False for an error expected to clear on its
+// own and returns it so the reconcile is retried with backoff -- a stale
+// Ready=True must never outlive a failing reconcile.
+func (r *GitSecretReconciler) failTransient(ctx context.Context, gs *gitsecretv1alpha1.GitSecret, orig *gitsecretv1alpha1.GitSecretStatus, reason string, err error) (ctrl.Result, error) {
+	gs.Status.ObservedGeneration = gs.Generation
+	r.setCondition(gs, metav1.ConditionFalse, reason, safeMessage(err))
+	if statusErr := r.persistStatus(ctx, gs, orig); statusErr != nil {
+		log.FromContext(ctx).Error(statusErr, "failed to record status", "reason", reason)
+	}
+	return ctrl.Result{}, err
+}
+
+// maxConditionMessage bounds what goes into .status (and so into anything
+// that reads it).
+const maxConditionMessage = 512
+
+// safeMessage renders err for .status. An apiserver StatusError is reduced
+// to its reason and the offending field paths -- never the field values,
+// which for a Secret write could echo plaintext (invariant I3).
+func safeMessage(err error) string {
+	var se apierrors.APIStatus
+	if errors.As(err, &se) {
+		st := se.Status()
+		msg := "apiserver: " + string(st.Reason)
+		if st.Details != nil {
+			var fields []string
+			for _, c := range st.Details.Causes {
+				fields = append(fields, string(c.Type)+" "+c.Field)
+			}
+			if len(fields) > 0 {
+				msg += " (" + strings.Join(fields, "; ") + ")"
+			}
+		}
+		return truncate(msg)
+	}
+	return truncate(err.Error())
+}
+
+func truncate(s string) string {
+	if len(s) > maxConditionMessage {
+		return s[:maxConditionMessage] + "…"
+	}
+	return s
 }
 
 // ownedByLegacyNamesake reports whether owner is a GitSecret of the

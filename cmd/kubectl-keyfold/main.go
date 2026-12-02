@@ -163,6 +163,12 @@ func cmdApplyCreate(verb string, args []string) int {
 		fmt.Fprintln(os.Stderr, "Error: kubectl not found on PATH")
 		return exitError
 	}
+	if !filepath.IsAbs(kubectlPath) {
+		// Never pipe plaintext to a kubectl resolved from a relative PATH
+		// entry (e.g. the repository checkout itself).
+		fmt.Fprintf(os.Stderr, "Error: kubectl resolved to relative path %q; fix PATH so it only holds absolute directories\n", kubectlPath)
+		return exitError
+	}
 
 	ctx, err := cli.Load()
 	if err != nil {

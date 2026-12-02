@@ -36,12 +36,15 @@ func (c *Context) Verify() ([]string, error) {
 func (c *Context) VerifyAtRevision(rev string) ([]string, error) {
 	cfg, err := configAtRevision(c.RepoRoot, rev)
 	if err != nil {
-		if gitutil.IsMissingPath(err) {
-			// No repo config at this revision (e.g. a commit before
-			// `init`): nothing to enforce yet.
+		if !gitutil.IsMissingPath(err) {
+			return nil, err
+		}
+		// No repo config at this revision (a commit before `init`, or
+		// one that deleted it): enforce the local config, if any.
+		if c.Config == nil {
 			return nil, nil
 		}
-		return nil, err
+		cfg = c.Config
 	}
 	key, err := c.Key()
 	if err != nil {
@@ -51,6 +54,19 @@ func (c *Context) VerifyAtRevision(rev string) ([]string, error) {
 	paths, err := matchedPathsAtRevision(c.RepoRoot, rev, cfg)
 	if err != nil {
 		return nil, err
+	}
+	// Also enforce the local config: a revision whose committed config was
+	// deleted or narrowed must not exempt the paths it stopped listing.
+	if c.Config != nil {
+		extra, err := matchedPathsAtRevision(c.RepoRoot, rev, c.Config)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range extra {
+			if !containsString(paths, p) {
+				paths = append(paths, p)
+			}
+		}
 	}
 	var problems []string
 	for _, p := range paths {

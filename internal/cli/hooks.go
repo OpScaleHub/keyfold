@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"strings"
 
 	"github.com/OpScaleHub/keyfold/crypto"
+	"github.com/OpScaleHub/keyfold/internal/config"
 	"github.com/OpScaleHub/keyfold/internal/gitutil"
 	"github.com/OpScaleHub/keyfold/keybackend"
 )
@@ -35,6 +37,9 @@ func (c *Context) HookPreCommit() error {
 	stagedSet := make(map[string]bool, len(staged))
 	for _, p := range staged {
 		stagedSet[p] = true
+		if crypto.IsTempName(path.Base(p)) {
+			return fmt.Errorf("pre-commit: refusing to commit %s: it is a keyfold staging file left by an interrupted lock/unlock/rotate and may hold plaintext -- delete it", p)
+		}
 	}
 	for _, p := range staged {
 		matched, err := c.Config.Matches(p)
@@ -44,12 +49,25 @@ func (c *Context) HookPreCommit() error {
 		if !matched {
 			continue
 		}
+		if mode, err := gitutil.StagedMode(c.RepoRoot, p); err != nil {
+			return err
+		} else if mode == "120000" || mode == "160000" {
+			// A symlink or submodule has no file content to encrypt;
+			// rewriting it as a blob would silently change its type.
+			continue
+		}
 		data, err := gitutil.ReadStaged(c.RepoRoot, p)
 		if err != nil {
 			return fmt.Errorf("pre-commit: read staged %s: %w", p, err)
 		}
 		if crypto.IsEnvelope(data) {
-			continue
+			// The "RENC" prefix alone proves nothing (plaintext can start
+			// with it): only skip what actually authenticates.
+			if _, err := c.openFile(data, key, p); err == nil {
+				continue
+			} else if crypto.ParseEnvelope(data) == nil {
+				return fmt.Errorf("pre-commit: %s looks like ciphertext but does not decrypt with this repository's key (%v); refusing to commit it as-is", p, err)
+			}
 		}
 		env, err := c.sealFile(crypto.Default, data, key, p)
 		if err != nil {
@@ -242,13 +260,16 @@ func (c *Context) verifyCommitStructurally(rev string) ([]string, error) {
 	if len(changed) == 0 {
 		return nil, nil
 	}
+	// Enforce both the config committed at rev and the local one: a commit
+	// that deletes or narrows the config must not exempt itself.
 	cfg, err := configAtRevision(c.RepoRoot, rev)
 	if err != nil {
-		if gitutil.IsMissingPath(err) {
-			return nil, nil
+		if !gitutil.IsMissingPath(err) {
+			return nil, err
 		}
-		return nil, err
+		cfg = nil
 	}
+	local := c.Config
 
 	short := rev
 	if len(short) > 12 {
@@ -257,10 +278,10 @@ func (c *Context) verifyCommitStructurally(rev string) ([]string, error) {
 
 	var problems []string
 	for _, p := range changed {
-		isK8s := containsString(cfg.K8sSecretPaths, p)
+		isK8s := (cfg != nil && containsString(cfg.K8sSecretPaths, p)) || (local != nil && containsString(local.K8sSecretPaths, p))
 		matched := false
 		if !isK8s {
-			matched, err = cfg.Matches(p)
+			matched, err = matchesEither(cfg, local, p)
 			if err != nil {
 				return problems, err
 			}
@@ -276,7 +297,7 @@ func (c *Context) verifyCommitStructurally(rev string) ([]string, error) {
 			return problems, err
 		}
 		if isK8s {
-			leaks, err := lintK8sManifest(data, p, nil, cfg.K8sPlaintextKeys[p])
+			leaks, err := lintK8sManifest(data, p, nil, plaintextAllow(cfg, local, p))
 			if err != nil {
 				return problems, fmt.Errorf("%s@%s: %w", p, short, err)
 			}
@@ -289,8 +310,38 @@ func (c *Context) verifyCommitStructurally(rev string) ([]string, error) {
 			problems = append(problems, fmt.Sprintf("%s@%s: %v", p, short, err))
 		}
 	}
-	if cfg.KeyBackend == "file" && containsString(changed, cfg.KeySource) {
-		problems = append(problems, fmt.Sprintf("%s@%s: raw file-backend key must never be committed", cfg.KeySource, short))
+	for _, cc := range []*config.Config{cfg, local} {
+		if cc != nil && cc.KeyBackend == "file" && containsString(changed, cc.KeySource) {
+			problems = append(problems, fmt.Sprintf("%s@%s: raw file-backend key must never be committed", cc.KeySource, short))
+			break
+		}
 	}
 	return problems, nil
+}
+
+// matchesEither reports whether p is protected by either config.
+func matchesEither(a, b *config.Config, p string) (bool, error) {
+	for _, c := range []*config.Config{a, b} {
+		if c == nil {
+			continue
+		}
+		ok, err := c.Matches(p)
+		if err != nil || ok {
+			return ok, err
+		}
+	}
+	return false, nil
+}
+
+// plaintextAllow returns the plaintext-key allowlist for p, preferring the
+// local config (an allowlist widened only inside a pushed commit is not
+// trusted when the local config has an entry for p).
+func plaintextAllow(rev, local *config.Config, p string) []string {
+	if local != nil && containsString(local.K8sSecretPaths, p) {
+		return local.K8sPlaintextKeys[p]
+	}
+	if rev != nil {
+		return rev.K8sPlaintextKeys[p]
+	}
+	return nil
 }

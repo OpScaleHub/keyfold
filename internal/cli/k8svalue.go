@@ -115,6 +115,9 @@ func (c *Context) EncryptK8sValue(path, key, plaintext string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", path, err)
 	}
+	if id.namespace == "" {
+		return "", fmt.Errorf("%s: set metadata.namespace before encrypting -- without it the value is not bound to a namespace, and `kubectl apply` would place it in whatever namespace is current", path)
+	}
 
 	k, err := c.Key()
 	if err != nil {
@@ -175,6 +178,9 @@ func (c *Context) DecryptK8sManifest(path, namespaceOverride string) ([]byte, er
 	}
 	if namespaceOverride != "" {
 		id.namespace = namespaceOverride
+	}
+	if id.namespace == "" && os.Getenv("KEYFOLD_ALLOW_UNNAMESPACED") != "1" {
+		return nil, fmt.Errorf("%s: no metadata.namespace -- its values are not bound to a namespace, so applying would land in whatever namespace kubectl defaults to. Set metadata.namespace and re-encrypt the values (or set KEYFOLD_ALLOW_UNNAMESPACED=1 to proceed for a legacy manifest)", path)
 	}
 
 	key, err := c.Key()

@@ -7,11 +7,14 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"mime"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"sort"
+	"strings"
 	"syscall"
 	"time"
 
@@ -28,7 +31,7 @@ var uiPage []byte
 const uiHelp = `keyfold ui - a local web form for producing GitSecret manifests
 
   keyfold ui [--addr 127.0.0.1:8765] [--keyring FILE|URL] [--namespace NS]
-                     [--isolated-keyring]
+                     [--isolated-keyring] [--allowed-hosts NAMES]
 
 Serves a single-page form: pick recipients, enter key/value pairs, get a
 GitSecret manifest to copy. It is public-key only -- it never decrypts,
@@ -37,7 +40,7 @@ this process (same trust as running 'keyfold' directly), so run it
 locally, or in-cluster reached only by 'kubectl port-forward'.
 
   --addr FILE          address to bind (default 127.0.0.1:8765; use :8080 in a pod)
-  --keyring SRC        keyring file or http(s):// URL to pre-fill recipients from;
+  --keyring SRC        keyring file or https:// URL to pre-fill recipients from;
                        entries may carry an armored publicKey, imported into an
                        ephemeral keyring so sealing works without the operator's
                        own gpg keyring
@@ -50,6 +53,9 @@ locally, or in-cluster reached only by 'kubectl port-forward'.
   --namespace NS       pre-fill the namespace field
   --max-inflight N     cap concurrent /api/seal requests (each forks gpg);
                        excess requests get 429 (default 4)
+  --allowed-hosts N    comma-separated Host names to answer besides localhost
+                       and IP literals; any other Host is refused (blocks
+                       DNS rebinding). Cross-origin POSTs are always refused.
 `
 
 // maxSealRecipients bounds how many recipients one /api/seal request may
@@ -66,6 +72,7 @@ func runUI(args []string, stdout, stderr io.Writer) int {
 	keyringSrc := fs.String("keyring", "", "keyring file or URL to pre-fill recipients from")
 	namespace := fs.String("namespace", "", "pre-fill the namespace field")
 	maxInflight := fs.Int("max-inflight", 4, "cap concurrent /api/seal requests")
+	allowedHosts := fs.String("allowed-hosts", "", "comma-separated extra Host names to accept besides localhost and IP literals (DNS-rebinding guard)")
 	isolated := fs.Bool("isolated-keyring", false, "seal only to the keyring's embedded public keys, in a private GNUPGHOME (in-cluster mode)")
 	if err := fs.Parse(args); err != nil {
 		fmt.Fprint(stderr, uiHelp)
@@ -127,7 +134,13 @@ func runUI(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "error: bind", *addr, ":", err)
 		return exitError
 	}
-	httpSrv := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	httpSrv := &http.Server{
+		Handler:           guardUI(mux, splitHosts(*allowedHosts)),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      sealTimeout + 10*time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -199,6 +212,21 @@ func (s *uiServer) handleSeal(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST only"})
 		return
 	}
+	if mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); mt != "application/json" {
+		writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "Content-Type must be application/json"})
+		return
+	}
+	// Take a slot before reading the body, so slow or oversized uploads
+	// count against the concurrency cap too.
+	if s.sealSlots != nil {
+		select {
+		case s.sealSlots <- struct{}{}:
+			defer func() { <-s.sealSlots }()
+		default:
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "server busy, retry shortly"})
+			return
+		}
+	}
 	var req sealRequest
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad JSON: " + err.Error()})
@@ -247,16 +275,7 @@ func (s *uiServer) handleSeal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Bound concurrency (each seal forks gpg) and per-request runtime.
-	if s.sealSlots != nil {
-		select {
-		case s.sealSlots <- struct{}{}:
-			defer func() { <-s.sealSlots }()
-		default:
-			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "server busy, retry shortly"})
-			return
-		}
-	}
+	// Bound per-request runtime (concurrency was bounded above).
 	ctx, cancel := context.WithTimeout(r.Context(), sealTimeout)
 	defer cancel()
 
@@ -291,4 +310,55 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+func splitHosts(csv string) map[string]bool {
+	out := map[string]bool{}
+	for _, h := range strings.Split(csv, ",") {
+		if h = strings.ToLower(strings.TrimSpace(h)); h != "" {
+			out[h] = true
+		}
+	}
+	return out
+}
+
+// hostAllowed accepts localhost, IP literals and explicitly allowed names.
+// A DNS-rebinding attack always arrives with the attacker's own domain in
+// Host, so refusing unknown names closes it while port-forward
+// (localhost), the kubelet probe (pod IP) and direct IP access keep working.
+func hostAllowed(hostport string, extra map[string]bool) bool {
+	host := hostport
+	if h, _, err := net.SplitHostPort(hostport); err == nil {
+		host = h
+	}
+	host = strings.ToLower(strings.Trim(host, "[]"))
+	if host == "localhost" || net.ParseIP(host) != nil {
+		return true
+	}
+	return extra[host]
+}
+
+// guardUI adds the Host/Origin checks and security headers to every
+// response of the sealing UI.
+func guardUI(next http.Handler, extra map[string]bool) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Cache-Control", "no-store")
+		if !hostAllowed(r.Host, extra) {
+			http.Error(w, "unrecognised Host; pass --allowed-hosts to serve this name", http.StatusMisdirectedRequest)
+			return
+		}
+		if o := r.Header.Get("Origin"); o != "" {
+			u, err := url.Parse(o)
+			if err != nil || !strings.EqualFold(u.Host, r.Host) {
+				http.Error(w, "cross-origin request refused", http.StatusForbidden)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }

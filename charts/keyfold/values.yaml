@@ -112,6 +112,24 @@ sealUi:
     # sources a NetworkPolicy cannot select). Set a list of
     # NetworkPolicyPeer objects if you front the UI another way.
     allowFrom: []
+  # Extra Host names the UI answers to besides localhost and IP literals
+  # (it refuses any other Host header, which blocks DNS rebinding). Add
+  # e.g. "keyfold-seal-ui.keyfold.svc" if you reach it by Service name.
+  allowedHosts: []
+
+# Optional NetworkPolicy for the controller pod (it holds the GPG private
+# key and the plaintext of every Secret it manages). Off by default
+# because egress to the Kubernetes API cannot be selected by name: set
+# apiServerCIDRs to your apiserver / endpoint addresses (see
+# `kubectl get endpoints kubernetes -n default`) and apiServerPorts to the
+# ports it listens on, then enable. Empty apiServerCIDRs allows those
+# ports to any destination.
+networkPolicy:
+  enabled: false
+  apiServerCIDRs: []
+  apiServerPorts: [443, 6443]
+  # NetworkPolicyPeer list allowed to reach the metrics port; empty = any.
+  metricsFrom: []
 
 resources:
   requests:

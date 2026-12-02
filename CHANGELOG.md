@@ -1,5 +1,73 @@
 # Changelog
 
+## v0.12.0 — 2026-12-02
+
+Completes the remediation of the privately reported v0.11.0 audit
+(v0.11.1 fixed the high-severity findings).
+
+### Breaking / behaviour changes
+
+- **`kubectl keyfold encrypt-value` requires `metadata.namespace`**, and
+  `apply`/`create`/`view` refuse a manifest without one (its values were not
+  bound to any namespace). Set the namespace and re-encrypt;
+  `KEYFOLD_ALLOW_UNNAMESPACED=1` reads a legacy manifest.
+- **Config patterns:** `!negation`, `\` separators, `..`/`.` segments and
+  `//` are now rejected instead of silently matching nothing. A trailing `/`
+  (`secrets/`) now means "everything under it", and a leading `./` is
+  accepted.
+- **GitSecret CRD:** `spec.recipients` entries must be full fingerprints;
+  `spec.target.type: kubernetes.io/service-account-token` is refused.
+- **`removeuser`** refuses a fingerprint that is also in the machine-local
+  global config (it would be merged straight back) -- remove it there first.
+- **`keyfold` manifest/keyring parsing** refuses multi-document files,
+  duplicate keys and inputs over 8 MiB.
+- **Seal UI** answers only `localhost`, IP literals and
+  `sealUi.allowedHosts` / `--allowed-hosts`, and requires
+  `Content-Type: application/json` on `/api/seal`.
+
+### Security
+
+- **Controller memory:** the informer now caches only Secrets labelled
+  `app.kubernetes.io/managed-by=keyfold-controller` instead of every Secret
+  in the cluster; existing targets are labelled on their next reconcile.
+- **Controller correctness:** target writes are a single update (no
+  half-adopted state); renaming `spec.target.name` deletes the old Secret;
+  failure paths set `Ready=False` and `observedGeneration`; apiserver errors
+  in `.status` carry the reason and field paths only, never field values;
+  Secrets the apiserver rejects (e.g. a `kubernetes.io/tls` missing a key)
+  no longer requeue forever.
+- **Unseal** requires `encryptedKey` to be public-key encrypted to at least
+  one recipient (a clearsigned/literal blob no longer "decrypts").
+- **Seal/Unseal/webhook limits agree:** Secret key names, entry count, value
+  size and a 1 MiB total are enforced at seal time; recipients are
+  canonicalised and de-duplicated.
+- **Webhook:** validates spec structure; a malformed
+  `required-recipients` namespace annotation is reported as such; the
+  `caBundle` is re-injected every minute, so a recreated
+  ValidatingWebhookConfiguration recovers without a restart.
+- **Git hooks:** `pre-push` and `verify` enforce the local config as well as
+  the one committed at each revision (deleting or narrowing it no longer
+  exempts a commit); `pre-commit` only skips content that actually
+  decrypts (a `RENC` prefix is not enough), preserves file modes, leaves
+  symlinks alone, handles any path, and catches type changes.
+- **Interrupted lock/unlock/rotate:** staging files are now named
+  `.keyfold-tmp-*`, gitignored by `init`, and refused by `pre-commit`.
+- **`rotate-keys`** rolls every file back to the old key if a write fails
+  part-way, instead of leaving the repository split across two keys.
+- **Pattern matching** is memoised: stacked `**` can no longer blow up.
+- **gpg:** revoked/expired/invalid keys are not offered as recipients; user
+  IDs are stripped of control characters before printing.
+- **`kubectl keyfold`** refuses a `kubectl` resolved from a relative PATH.
+- **`migrate -f DIR`** no longer follows symlinks.
+- **`git` invocations** reject option-like revisions and use `--`.
+- **File backend** warns when the key file is readable by others.
+- **Seal UI:** DNS-rebinding guard, strict CSP and security headers, full
+  server timeouts, concurrency slot taken before the body is read, secret
+  inputs masked and cleared after sealing.
+- **Chart:** optional controller `NetworkPolicy` (`networkPolicy.*`); the
+  public-key publishing job can only modify its own ConfigMap; `/pubkey`
+  server timeouts; the OCI chart is now **cosign-signed** (see SECURITY.md).
+
 ## v0.11.1 — 2026-12-02
 
 ### Security

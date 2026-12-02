@@ -101,3 +101,13 @@ func TestValidate_HonoursPreRenameRequiredRecipients(t *testing.T) {
 		t.Fatalf("pre-rename required-recipients annotation not enforced: %v", err)
 	}
 }
+
+func TestValidate_RejectsMalformedRequiredRecipientsAnnotation(t *testing.T) {
+	withStubbedVerify(t, nil)
+	c := fakeClientWithNamespace(t, "prod", map[string]string{RequiredRecipientsAnnotation: "NOT-A-FINGERPRINT"}).Build()
+	gs := gitSecret("prod", strings.Repeat("AB", 20))
+	err := validate(context.Background(), c, gs)
+	if err == nil || !strings.Contains(err.Error(), RequiredRecipientsAnnotation) {
+		t.Fatalf("want an error naming the annotation, got %v", err)
+	}
+}

@@ -87,8 +87,8 @@ function recipRow(fp='', role=''){
   return div;
 }
 function kvRow(k='',v=''){
-  const ki = el('input',{placeholder:'API_KEY',value:k});
-  const vi = el('input',{placeholder:'value',value:v});
+  const ki = el('input',{placeholder:'API_KEY',value:k,autocomplete:'off',spellcheck:'false'});
+  const vi = el('input',{placeholder:'value',value:v,type:'password',autocomplete:'off',spellcheck:'false'});
   const rm = el('button',{type:'button',class:'rm'}); rm.textContent='×';
   const div = el('div',{class:'row'}, el('div',{}, el('label',{},'key'), ki), el('div',{}, el('label',{},'value'), vi), rm);
   rm.onclick = () => div.remove();
@@ -121,6 +121,8 @@ $('#f').onsubmit = async e => {
   const res = await fetch('api/seal',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
   const j = await res.json();
   if(!res.ok){ $('#result').innerHTML = ''; $('#result').append(el('div',{class:'err'}, j.error||('HTTP '+res.status))); return; }
+  // The plaintext has been sealed; don't leave it sitting in the page.
+  for(const d of $('#kvs').querySelectorAll('.row')){ const [,v]=d.querySelectorAll('input'); v.value=''; }
   const pre = el('pre',{}, j.yaml);
   const copy = el('button',{class:'copy'}); copy.textContent='Copy';
   copy.onclick = () => { navigator.clipboard.writeText(j.yaml); copy.textContent='Copied'; setTimeout(()=>copy.textContent='Copy',1200); };

@@ -58,6 +58,9 @@ func LsFiles(repoRoot string) ([]string, error) {
 // reflects the working tree/index), this reflects exactly what's
 // committed at rev, so it's what revision-pinned verification uses.
 func LsTree(repoRoot, rev string) ([]string, error) {
+	if err := checkRev(rev); err != nil {
+		return nil, err
+	}
 	out, err := run(&repoRoot, "ls-tree", "-r", "--name-only", "-z", rev)
 	if err != nil {
 		return nil, fmt.Errorf("gitutil: ls-tree %s: %w", rev, err)
@@ -69,7 +72,7 @@ func LsTree(repoRoot, rev string) ([]string, error) {
 // which is what the pre-commit hook needs to inspect. See LsFiles' doc
 // for why -z/splitNUL, not a plain newline split.
 func StagedFiles(repoRoot string) ([]string, error) {
-	out, err := run(&repoRoot, "diff", "-z", "--cached", "--name-only", "--diff-filter=ACMR")
+	out, err := run(&repoRoot, "diff", "-z", "--cached", "--name-only", "--diff-filter=ACMRT")
 	if err != nil {
 		return nil, fmt.Errorf("gitutil: diff --cached: %w", err)
 	}
@@ -82,7 +85,10 @@ func StagedFiles(repoRoot string) ([]string, error) {
 // of per-parent diffs instead of the default empty combined-diff, so a
 // secret reintroduced only by a merge's conflict resolution isn't missed.
 func ChangedPaths(repoRoot, rev string) ([]string, error) {
-	out, err := run(&repoRoot, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", "-m", "-z", "--diff-filter=ACMR", rev)
+	if err := checkRev(rev); err != nil {
+		return nil, err
+	}
+	out, err := run(&repoRoot, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", "-m", "-z", "--diff-filter=ACMRT", rev, "--")
 	if err != nil {
 		return nil, fmt.Errorf("gitutil: diff-tree %s: %w", rev, err)
 	}
@@ -114,11 +120,17 @@ func IsZeroOID(s string) bool {
 // own sample pre-push hook, which examines the ref's entire history in
 // that case since there's no prior remote state to diff against.
 func RevList(repoRoot, oldRev, newRev string) ([]string, error) {
+	if err := checkRev(newRev); err != nil {
+		return nil, err
+	}
 	var args []string
 	if IsZeroOID(oldRev) {
-		args = []string{"rev-list", newRev}
+		args = []string{"rev-list", newRev, "--"}
 	} else {
-		args = []string{"rev-list", oldRev + ".." + newRev}
+		if err := checkRev(oldRev); err != nil {
+			return nil, err
+		}
+		args = []string{"rev-list", oldRev + ".." + newRev, "--"}
 	}
 	out, err := run(&repoRoot, args...)
 	if err != nil {
@@ -141,6 +153,9 @@ func ReadStaged(repoRoot, path string) ([]byte, error) {
 // Returns ErrNotFound-compatible error text when the path doesn't exist at
 // that revision; callers check with IsMissingPath.
 func ReadAtRev(repoRoot, rev, path string) ([]byte, error) {
+	if err := checkRev(rev); err != nil {
+		return nil, err
+	}
 	out, err := runBytes(&repoRoot, "show", rev+":"+path)
 	if err != nil {
 		return nil, fmt.Errorf("gitutil: read %s at %s: %w", path, rev, err)
@@ -158,14 +173,42 @@ func HashObjectWrite(repoRoot string, data []byte) (string, error) {
 	return strings.TrimSpace(out), nil
 }
 
-// UpdateIndexBlob points the index entry for path at an existing blob sha
-// (mode "100644"), replacing whatever content was staged. This is how the
-// pre-commit hook swaps in ciphertext for a commit while leaving the
-// working tree file exactly as the user has it.
+// UpdateIndexBlob points the index entry for path at an existing blob sha,
+// replacing whatever content was staged and keeping the staged file mode
+// (100644 or 100755). This is how the pre-commit hook swaps in ciphertext
+// for a commit while leaving the working tree file exactly as the user has
+// it. It uses NUL-delimited --index-info, so any path (commas, newlines)
+// is passed through intact.
 func UpdateIndexBlob(repoRoot, sha, path string) error {
-	arg := fmt.Sprintf("100644,%s,%s", sha, path)
-	if _, err := run(&repoRoot, "update-index", "--add", "--cacheinfo", arg); err != nil {
+	mode, err := StagedMode(repoRoot, path)
+	if err != nil {
+		return err
+	}
+	if mode != "100755" {
+		mode = "100644"
+	}
+	line := fmt.Sprintf("%s %s\t%s\x00", mode, sha, path)
+	if _, err := runStdin(&repoRoot, []byte(line), "update-index", "-z", "--add", "--index-info"); err != nil {
 		return fmt.Errorf("gitutil: update-index %s: %w", path, err)
+	}
+	return nil
+}
+
+// StagedMode returns the index mode of path ("100644", "100755",
+// "120000" for a symlink, ...), or "" if it is not in the index.
+func StagedMode(repoRoot, path string) (string, error) {
+	out, err := run(&repoRoot, "ls-files", "-s", "-z", "--", path)
+	if err != nil {
+		return "", fmt.Errorf("gitutil: ls-files -s %s: %w", path, err)
+	}
+	mode, _, _ := strings.Cut(out, " ")
+	return mode, nil
+}
+
+// checkRev refuses a revision that git would parse as an option.
+func checkRev(rev string) error {
+	if rev == "" || strings.HasPrefix(rev, "-") {
+		return fmt.Errorf("gitutil: invalid revision %q", rev)
 	}
 	return nil
 }
@@ -183,7 +226,7 @@ func SetSkipWorktree(repoRoot, path string, skip bool) error {
 	if skip {
 		flag = "--skip-worktree"
 	}
-	if _, err := run(&repoRoot, "update-index", flag, path); err != nil {
+	if _, err := run(&repoRoot, "update-index", flag, "--", path); err != nil {
 		return fmt.Errorf("gitutil: update-index %s %s: %w", flag, path, err)
 	}
 	return nil
@@ -285,6 +328,9 @@ func splitNUL(s string) []string {
 // IsAncestorCommit reports whether anc names a commit present locally that
 // is an ancestor of (or equal to) desc.
 func IsAncestorCommit(repoRoot, anc, desc string) bool {
+	if checkRev(anc) != nil || checkRev(desc) != nil {
+		return false
+	}
 	if _, err := run(&repoRoot, "cat-file", "-e", anc+"^{commit}"); err != nil {
 		return false
 	}
@@ -295,6 +341,9 @@ func IsAncestorCommit(repoRoot, anc, desc string) bool {
 // RevListNotOnRemotes lists commits reachable from rev that are not on any
 // remote-tracking ref.
 func RevListNotOnRemotes(repoRoot, rev string) ([]string, error) {
+	if err := checkRev(rev); err != nil {
+		return nil, err
+	}
 	out, err := run(&repoRoot, "rev-list", rev, "--not", "--remotes", "--")
 	if err != nil {
 		return nil, fmt.Errorf("gitutil: rev-list: %w", err)

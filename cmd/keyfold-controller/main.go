@@ -11,6 +11,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"k8s.io/apimachinery/pkg/labels"
 	"net/http"
 	"os"
 	"strings"
@@ -164,12 +165,18 @@ func run(args []string, environ []string) int {
 		LeaderElectionID:       "keyfold-controller.keyfold.opscalehub.io",
 	}
 
+	// Only cache the Secrets this controller writes, never every Secret in
+	// the (watched) cluster: the informer would otherwise hold every
+	// Secret's plaintext in memory (threat T9).
+	mgrOpts.Cache = cache.Options{ByObject: map[client.Object]cache.ByObject{
+		&corev1.Secret{}: {Label: labels.SelectorFromSet(labels.Set{controller.ManagedByLabel: controller.ManagedByValue})},
+	}}
 	if nsList := parseWatchNamespaces(firstNonEmpty(*watchNamespaces, env["WATCH_NAMESPACES"])); len(nsList) > 0 {
 		defaults := make(map[string]cache.Config, len(nsList))
 		for _, ns := range nsList {
 			defaults[ns] = cache.Config{}
 		}
-		mgrOpts.Cache = cache.Options{DefaultNamespaces: defaults}
+		mgrOpts.Cache.DefaultNamespaces = defaults
 		setupLog.Info("cache confined to namespaces", "namespaces", nsList)
 	}
 
@@ -199,7 +206,7 @@ func run(args []string, environ []string) int {
 		return exitError
 	}
 
-	if err := (&controller.GitSecretReconciler{Client: mgr.GetClient()}).SetupWithManager(mgr); err != nil {
+	if err := (&controller.GitSecretReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "GitSecret")
 		return exitError
 	}
@@ -305,7 +312,7 @@ func servePubKey(addr, fingerprint string, pub []byte) manager.Runnable {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.Write(body)
 		})
-		srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+		srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
 		go func() {
 			<-ctx.Done()
 			shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

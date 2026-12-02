@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // magic identifies files produced by this tool so `verify` can distinguish
@@ -187,9 +188,31 @@ func WriteFileAtomic(path string, data []byte, mode os.FileMode) error {
 // touches its real path until every step that could still fail has
 // already succeeded. Pair with a plain os.Rename(tmpPath, path) to
 // commit, or os.Remove(tmpPath) to discard.
+// TempPrefix starts the name of every staging file StageFileAtomic
+// creates. A crash between staging and rename can leave one behind --
+// possibly holding plaintext -- so `init` gitignores it and pre-commit
+// refuses to commit one.
+const TempPrefix = ".keyfold-tmp-"
+
+// IsTempName reports whether base (a file name, not a path) is a
+// StageFileAtomic staging file, including the pre-v0.12 ".tmp-<name>-<n>"
+// form.
+func IsTempName(base string) bool {
+	if strings.HasPrefix(base, TempPrefix) {
+		return true
+	}
+	if rest, ok := strings.CutPrefix(base, ".tmp-"); ok {
+		if i := strings.LastIndex(rest, "-"); i > 0 {
+			digits := rest[i+1:]
+			return digits != "" && strings.Trim(digits, "0123456789") == ""
+		}
+	}
+	return false
+}
+
 func StageFileAtomic(path string, data []byte, mode os.FileMode) (tmpPath string, err error) {
 	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, ".tmp-"+filepath.Base(path)+"-*")
+	tmp, err := os.CreateTemp(dir, TempPrefix+filepath.Base(path)+"-*")
 	if err != nil {
 		return "", fmt.Errorf("crypto: create temp file: %w", err)
 	}

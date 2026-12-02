@@ -13,6 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	gitsecretv1alpha1 "github.com/OpScaleHub/keyfold/api/v1alpha1"
+	"github.com/OpScaleHub/keyfold/internal/gpgutil"
 	"github.com/OpScaleHub/keyfold/internal/sealer"
 )
 
@@ -62,6 +63,9 @@ func (v *GitSecretValidator) Handle(ctx context.Context, req admission.Request) 
 // validate is the pure policy check, separated from the admission plumbing
 // so it is directly unit-testable.
 func validate(ctx context.Context, c client.Client, gs *gitsecretv1alpha1.GitSecret) error {
+	if err := sealer.ValidateSpec(gs.Spec); err != nil {
+		return err
+	}
 	// 1. spec.recipients must agree with the wrapped blob -- promotes the
 	//    controller's reconcile-time warning (sealer.VerifyRecipients) to a
 	//    hard admission reject.
@@ -113,6 +117,9 @@ func requiredRecipients(ctx context.Context, c client.Client, namespace string) 
 	var out []string
 	for _, f := range strings.Split(raw, ",") {
 		if f = strings.TrimSpace(f); f != "" {
+			if !gpgutil.ValidFingerprint(f) {
+				return nil, fmt.Errorf("namespace %q annotation %s has an invalid entry %q (want a full 40/64-hex GPG fingerprint) -- fix the annotation", namespace, RequiredRecipientsAnnotation, f)
+			}
 			out = append(out, f)
 		}
 	}

@@ -65,7 +65,14 @@ its `status` reporting the failure instead of touching any `Secret`).
 To confine it, list the namespaces in `watchNamespaces`: the chart then
 grants `Secret`/`GitSecret` access through a `Role`/`RoleBinding` in each
 listed namespace instead of cluster-wide, and passes `--watch-namespaces` so
-the controller's cache matches.
+the controller's cache matches. Either way the controller's informer caches
+only the `Secret`s it manages (labelled
+`app.kubernetes.io/managed-by=keyfold-controller`), not every `Secret` it can
+read.
+
+An optional `NetworkPolicy` for the controller pod is available with
+`networkPolicy.enabled=true`; set `networkPolicy.apiServerCIDRs` to your
+apiserver addresses (egress to the Kubernetes API cannot be selected by name).
 
 ## Recipient rotation
 

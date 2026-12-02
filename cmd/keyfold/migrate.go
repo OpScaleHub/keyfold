@@ -90,6 +90,13 @@ func runMigrate(args []string, stdout, stderr io.Writer) int {
 // migrateFile rewrites one file and returns how many references changed.
 // The result must still parse as YAML, or nothing is written.
 func migrateFile(path string, dryRun bool) (int, error) {
+	// Never follow a symlink: a link inside the tree could point the
+	// in-place rewrite at any file the user can write.
+	if fi, err := os.Lstat(path); err != nil {
+		return 0, err
+	} else if !fi.Mode().IsRegular() {
+		return 0, nil
+	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return 0, err

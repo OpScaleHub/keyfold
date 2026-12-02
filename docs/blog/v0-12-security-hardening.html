@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Audited, hardened, signed: keyfold v0.12</title>
+<meta name="description" content="What changed in keyfold after an independent security audit: every finding fixed across v0.11.1 to v0.12.1, plus signed charts, SLSA provenance and SBOMs." />
+<meta name="theme-color" content="#10151A" />
+<link rel="canonical" href="https://keyfold.opscale.ir/blog/v0-12-security-hardening.html" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://keyfold.opscale.ir/blog/v0-12-security-hardening.html" />
+<meta property="og:site_name" content="Keyfold" />
+<meta property="og:title" content="Audited, hardened, signed: keyfold v0.12" />
+<meta property="og:description" content="What changed in keyfold after an independent security audit: every finding fixed across v0.11.1 to v0.12.1, plus signed charts, SLSA provenance and SBOMs." />
+<meta property="og:image" content="https://keyfold.opscale.ir/assets/blog/v0-12-release.png" />
+<meta property="og:image:alt" content="keyfold v0.12.1: Audited. Hardened. Signed." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Audited, hardened, signed: keyfold v0.12" />
+<meta name="twitter:description" content="What changed in keyfold after an independent security audit: every finding fixed across v0.11.1 to v0.12.1, plus signed charts, SLSA provenance and SBOMs." />
+<meta name="twitter:image" content="https://keyfold.opscale.ir/assets/blog/v0-12-release.png" />
+<meta name="twitter:image:alt" content="keyfold v0.12.1: Audited. Hardened. Signed." />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png" />
+<link rel="shortcut icon" href="/favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+<link rel="stylesheet" href="/assets/site.css" />
+<link rel="alternate" type="application/atom+xml" title="Keyfold blog" href="/blog/feed.xml" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site">
+  <div class="container nav-row">
+    <a class="wordmark" href="/"><span class="mark">§</span>Keyfold</a>
+    <nav class="links" aria-label="Primary">
+      <a class="hide-narrow" href="/#why">Why</a>
+      <a class="hide-narrow" href="/#how">How it works</a>
+      <a class="hide-narrow" href="/#lifecycle">Clusters &amp; keys</a>
+      <a class="hide-narrow" href="/#security">Security</a>
+      <a href="/#install">Install</a>
+      <a href="/blog/">Blog</a>
+      <a href="https://github.com/OpScaleHub/keyfold" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle color theme">
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<header class="blog-head">
+  <div class="container">
+    <p class="eyebrow">Release · v0.12.1</p>
+    <h1>Audited, hardened, signed: what changed in keyfold after an independent security audit</h1>
+    <p class="meta"><time datetime="2026-12-02">2 December 2026</time> · The keyfold maintainers</p>
+  </div>
+</header>
+<div class="container">
+<article class="prose">
+
+<figure>
+  <img src="/assets/blog/v0-12-release.png" width="1600" height="900" alt="keyfold v0.12.1: Audited. Hardened. Signed. Cosign-signed Helm chart, SLSA provenance for every binary, SPDX SBOM, Apache-2.0." />
+</figure>
+
+<p>keyfold keeps Kubernetes secrets in Git, encrypted to every cluster that needs them and to an offline recovery key. A controller in each cluster turns them back into <code>Secret</code>s. Because the whole point is that ciphertext can sit in a repository many people can read, the code that encrypts, decrypts, and keeps plaintext out of Git has to hold up to scrutiny from people who are not us.</p>
+
+<p>So we asked for some. An independent reviewer audited keyfold v0.11.0 and reported their findings to us privately. Over three releases, <strong>v0.11.1</strong>, <strong>v0.12.0</strong> and <strong>v0.12.1</strong>, every finding is now fixed. This post covers what changed, what it means for you, and what comes next.</p>
+
+<h2>What was fixed</h2>
+
+<p>The detailed report stays private, and we won't publish exploit steps. The fixes themselves are all public in the <a href="https://github.com/OpScaleHub/keyfold/blob/main/CHANGELOG.md">CHANGELOG</a>. By area:</p>
+
+<table>
+  <thead><tr><th>Area</th><th>What changed</th></tr></thead>
+  <tbody>
+    <tr><td>Keyrings &amp; key files</td><td>Remote keyrings must use HTTPS and can't be redirected to another host. Key paths that pass through a symlink are refused. Private-key material is rejected wherever only a public key belongs.</td></tr>
+    <tr><td>gpg handling</td><td>Output size and decrypt time are capped. Revoked, expired and invalid keys are never offered as recipients. Fingerprints are compared case-insensitively everywhere.</td></tr>
+    <tr><td>Git hooks</td><td><code>pre-push</code> no longer trusts the remote's claimed commit. <code>pre-commit</code> only skips content that actually decrypts. A commit can't exempt itself by deleting or narrowing the config.</td></tr>
+    <tr><td>Controller</td><td>It only caches Secrets it manages. Updating a target Secret is a single write, so it's never left half-updated. Status messages never contain field values. Renaming a target removes the old Secret.</td></tr>
+    <tr><td>Admission &amp; CRD</td><td>Limits on keys, sizes and recipients are the same at seal time, in the webhook and in the controller. <code>service-account-token</code> targets are refused.</td></tr>
+    <tr><td>Sealing console</td><td>It's protected against DNS rebinding, sends a strict Content-Security-Policy, has full server timeouts, and masks secret fields on screen.</td></tr>
+    <tr><td>Kubernetes manifests</td><td>Encrypted values are bound to their namespace. Malformed YAML (several documents in one file, duplicate keys, aliases) is refused.</td></tr>
+  </tbody>
+</table>
+
+<p>After v0.12.0 we went back and reviewed our own fixes. That turned up two more issues, both fixed in v0.12.1 with regression tests:</p>
+<ul>
+  <li><code>git keyfold verify</code> trusted a plaintext allowlist that the commit being checked could widen.</li>
+  <li>A staged file whose name contained a glob character could pick up another file's mode.</li>
+</ul>
+<p>In both cases <code>pre-push</code> still blocked the plaintext.</p>
+
+<h2>Releases you can verify</h2>
+
+<p>Every release now ships with:</p>
+<ul>
+  <li><strong>SLSA build provenance</strong> for each binary, signed with GitHub's OIDC identity.</li>
+  <li><strong>Cosign-signed</strong> controller images and, new in v0.12.0, a cosign-signed OCI Helm chart.</li>
+  <li><strong>An SPDX SBOM</strong> attached to the GitHub release.</li>
+</ul>
+<p>Check them before you install:</p>
+
+<pre><code># a binary
+gh attestation verify ./keyfold-linux-amd64 --repo OpScaleHub/keyfold
+
+# the Helm chart
+cosign verify \
+  --certificate-identity-regexp '^https://github.com/OpScaleHub/keyfold/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  ghcr.io/opscalehub/charts/keyfold:0.12.1</code></pre>
+
+<p>keyfold is now licensed under <strong>Apache-2.0</strong>, the same licence as Kubernetes and most CNCF projects, with an explicit patent grant.</p>
+
+<figure>
+  <img src="/assets/blog/how-it-works.png" width="1600" height="900" alt="How keyfold works: I Seal, encrypt to named recipients including an offline recovery key. II Commit, a GitSecret is ciphertext you review and ship with GitOps. III Unseal, the in-cluster controller decrypts it into a Kubernetes Secret." loading="lazy" />
+  <figcaption>The flow is unchanged. What changed is how much each step refuses.</figcaption>
+</figure>
+
+<h2>Upgrading</h2>
+
+<p>v0.12 makes a few checks strict that used to be loose:</p>
+<ul>
+  <li>Manifests used with <code>kubectl keyfold</code> need a <code>metadata.namespace</code>.</li>
+  <li>The sealing console only answers host names you allow.</li>
+  <li>Config patterns that never matched anything are now errors.</li>
+</ul>
+<p>The <a href="https://github.com/OpScaleHub/keyfold/blob/main/UPGRADING.md#upgrading-to-v012x">upgrade guide</a> lists each change and what to do about it. Most upgrades are <code>helm upgrade</code> plus <code>kubectl apply</code> for the CRD.</p>
+
+<h2>What's next</h2>
+
+<p>We're working toward 1.0 and a CNCF Sandbox application. Both call for another full external audit of the code as it will ship, not as it was. The <a href="https://github.com/OpScaleHub/keyfold/blob/main/ROADMAP.md">roadmap</a> tracks the path there. To report a vulnerability, follow <a href="https://github.com/OpScaleHub/keyfold/blob/main/SECURITY.md">SECURITY.md</a>. Please don't open a public issue.</p>
+
+<p>Thank you to the reviewer who did the work and disclosed it responsibly.</p>
+
+</article>
+</div>
+</main>
+
+<footer class="site">
+  <div class="container footer-row">
+    <span><span class="footer-mark">§</span> Keyfold</span>
+    <span><a href="https://github.com/OpScaleHub/keyfold" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/OpScaleHub/keyfold/releases" target="_blank" rel="noopener">Releases</a> · <a href="https://github.com/OpScaleHub/keyfold/tree/main/docs" target="_blank" rel="noopener">Docs</a> · <a href="https://github.com/OpScaleHub/keyfold/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var btn = document.getElementById('themeToggle');
+  var stored = localStorage.getItem('theme');
+  if (stored) root.setAttribute('data-theme', stored);
+  btn.addEventListener('click', function(){
+    var current = root.getAttribute('data-theme');
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var isDark = current ? current === 'dark' : prefersDark;
+    var next = isDark ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Keyfold blog</title>
+  <link href="https://keyfold.opscale.ir/blog/"/>
+  <link rel="self" href="https://keyfold.opscale.ir/blog/feed.xml"/>
+  <id>https://keyfold.opscale.ir/blog/</id>
+  <updated>2026-12-02T00:00:00Z</updated>
+  <author><name>The keyfold maintainers</name></author>
+  <entry>
+    <title>Audited, hardened, signed: what changed in keyfold after an independent security audit</title>
+    <link href="https://keyfold.opscale.ir/blog/v0-12-security-hardening.html"/>
+    <id>https://keyfold.opscale.ir/blog/v0-12-security-hardening.html</id>
+    <updated>2026-12-02T00:00:00Z</updated>
+    <summary>Every finding fixed across v0.11.1 to v0.12.1, plus a cosign-signed chart, SLSA provenance, SBOMs and an Apache-2.0 licence.</summary>
+  </entry>
+</feed>

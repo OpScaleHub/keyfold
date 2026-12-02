@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Package crypto provides authenticated encryption for repository file
 // contents. All ciphers implement the Cipher interface so new algorithms
 // can be added without touching callers.

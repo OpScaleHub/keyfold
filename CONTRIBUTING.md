@@ -69,6 +69,32 @@ cp config/crd/bases/keyfold.opscalehub.io_gitsecrets.yaml \
   charts/keyfold/crds/gitsecret.yaml
 ```
 
+If you change the Go types, regenerate the deepcopy code with the licence
+header too:
+
+```bash
+go run sigs.k8s.io/controller-tools/cmd/controller-gen@v0.19.0 \
+  object:headerFile=hack/boilerplate.go.txt paths=./api/...
+```
+
+### Licence headers
+
+Every Go file starts with `// SPDX-License-Identifier: Apache-2.0`. CI fails
+if a file is missing it.
+
+### Fuzzing
+
+Parsers that read untrusted input (ciphertext, configs, manifests,
+annotations) have native Go fuzz targets. Their seed corpora run with the
+normal tests. To fuzz one locally:
+
+```bash
+go test ./crypto -run '^$' -fuzz FuzzOpenRejectsGarbage -fuzztime 2m
+```
+
+The `Fuzz` workflow runs every target weekly. If you add a parser, add a
+fuzz target and list it in `.github/workflows/fuzz.yml`.
+
 ## Pull requests
 
 - Keep PRs focused — one logical change per PR is easier to review and to
@@ -86,6 +112,20 @@ cp config/crd/bases/keyfold.opscalehub.io_gitsecrets.yaml \
   `internal/sealer`, `internal/webhook`, or the recipient/fingerprint
   validation paths) should call that out explicitly in the PR description —
   see [SECURITY.md](SECURITY.md) for what counts as in-scope.
+
+## Developer Certificate of Origin
+
+Every commit must be signed off, certifying that you wrote it or otherwise
+have the right to contribute it under the project's licence (the
+[Developer Certificate of Origin](https://developercertificate.org/)):
+
+```bash
+git commit -s -m "fix: ..."
+```
+
+This adds a `Signed-off-by: Your Name <you@example.com>` line matching your
+commit author. To sign off commits you have already made, run
+`git rebase --signoff main` and force-push the branch.
 
 ## Reporting bugs vs. vulnerabilities
 

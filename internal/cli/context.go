@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Package cli implements the actual behavior behind every subcommand
 // (init, status, lock/unlock, encrypt/decrypt, rotate-keys, verify, and
 // the hook entrypoints). main.go only parses arguments and calls into

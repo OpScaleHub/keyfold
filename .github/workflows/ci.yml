@@ -135,6 +135,13 @@ jobs:
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
 
+      - name: Every Go file carries an SPDX licence header
+        run: |
+          missing=$(git ls-files '*.go' | xargs grep -L 'SPDX-License-Identifier: Apache-2.0' || true)
+          if [ -n "$missing" ]; then
+            echo "::error::missing '// SPDX-License-Identifier: Apache-2.0' header:"; echo "$missing"; exit 1
+          fi
+
       - name: helm lint
         run: |
           helm lint ./charts/keyfold

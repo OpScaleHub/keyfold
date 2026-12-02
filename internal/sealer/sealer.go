@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Package sealer implements the encrypt/decrypt logic shared by
 // cmd/keyfold (produces a GitSecret manifest) and
 // internal/controller (reconciles one back into a plain Secret). It is

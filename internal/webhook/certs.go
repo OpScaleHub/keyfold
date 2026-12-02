@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Package webhook provides the validating admission webhook for GitSecret
 // objects: it promotes sealer.VerifyRecipients from a reconcile-time
 // warning to an admission-time rejection, and optionally enforces a

@@ -9,8 +9,8 @@ support.
 ## Roles
 
 - **Maintainers** — have commit access, review and merge PRs, cut releases,
-  and triage security reports (see [SECURITY.md](SECURITY.md)). See the
-  repository's collaborator list on GitHub for the current maintainers.
+  and triage security reports (see [SECURITY.md](SECURITY.md)). The current
+  maintainers are listed in [MAINTAINERS.md](MAINTAINERS.md).
 - **Contributors** — anyone who opens an issue or PR. No formal membership
   step is required to contribute; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -44,10 +44,10 @@ the change takes effect.
 
 This project is pre-1.0 for the CRD/controller surface specifically (see
 [UPGRADING.md](UPGRADING.md) for what "1.0" will mean for API stability); the
-CLI/git-hooks surface is stable and has been used in production. There is no
-committed roadmap beyond the issue tracker — the backlog reflects actual
-demonstrated need rather than speculative feature work (see
-[CONTRIBUTING.md](CONTRIBUTING.md) for how proposals get scoped).
+CLI/git-hooks surface is stable and has been used in production. The
+[roadmap](ROADMAP.md) sets the direction toward 1.0, with an exit criterion
+per milestone; individual items are still scheduled by demonstrated need
+(see [CONTRIBUTING.md](CONTRIBUTING.md) for how proposals get scoped).
 
 ## Code of conduct
 

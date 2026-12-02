@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Package gpgutil shells out to the gpg binary to list local keys and to
 // wrap/unwrap the small data-encryption-key that keybackend's
 // "gpg" backend stores. It mirrors internal/gitutil's exec-wrapper

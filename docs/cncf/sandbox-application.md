@@ -1,0 +1,107 @@
+# CNCF Sandbox application: working draft
+
+A draft of the answers for the CNCF Sandbox application (filed as an issue
+in [cncf/sandbox](https://github.com/cncf/sandbox)). Each item is marked
+✅ ready, 🟡 needs work, or ⛔ blocked on something only the maintainers can
+do. Don't submit until there are no ⛔ items and the
+[roadmap's](../../ROADMAP.md) "project readiness" exit criteria are met.
+
+## Readiness checklist
+
+| Item | Status | Notes |
+|---|---|---|
+| Apache-2.0 licence | ✅ | [LICENSE](../../LICENSE), [NOTICE](../../NOTICE); SPDX headers on every Go file, checked in CI |
+| Code of conduct | ✅ | CNCF CoC v2.0: [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) |
+| Governance | ✅ | [GOVERNANCE.md](../../GOVERNANCE.md) |
+| Maintainers file | ✅ | [MAINTAINERS.md](../../MAINTAINERS.md) |
+| Contributing guide | ✅ | [CONTRIBUTING.md](../../CONTRIBUTING.md), with DCO sign-off |
+| Security policy and self-assessment | ✅ | [SECURITY.md](../../SECURITY.md), [self-assessment](../security/self-assessment.md), [threat model](../security/threat-model.md) |
+| Roadmap | ✅ | [ROADMAP.md](../../ROADMAP.md) |
+| Signed releases, provenance, SBOM | ✅ | See [SECURITY.md](../../SECURITY.md#verifying-a-release) |
+| OpenSSF Scorecard | 🟡 | The workflow is in; record the first score and fix what it finds |
+| OpenSSF Best Practices badge | ⛔ | A maintainer registers at <https://www.bestpractices.dev/> and answers the questionnaire |
+| DCO enforcement | ⛔ | A maintainer installs the [DCO GitHub App](https://github.com/apps/dco) and makes it a required check |
+| More than one maintainer | ⛔ | The TOC weighs single-maintainer projects as a sustainability risk. Recruit at least one more, ideally from another organisation. |
+| Adopters | 🟡 | [ADOPTERS.md](../../ADOPTERS.md) is empty; ask known users to add themselves |
+| Project presentation | 🟡 | A short talk or recorded demo (a CNCF TAG Security session works well) |
+| Artifact Hub listing | 🟡 | Register the OCI chart repository; the chart already has the annotations |
+| Trademark and accounts transfer | 🟡 | Confirm that "keyfold" and the domain can move to the Linux Foundation |
+
+## Draft answers
+
+**Project name:** keyfold
+
+**Project description (≤100 words):** keyfold keeps Kubernetes secrets in
+Git, encrypted once to every cluster that needs them and to an offline
+recovery key. A small controller in each cluster turns them into ordinary
+`Secret`s. Adding or replacing a cluster rewraps a key instead of
+re-encrypting values. Losing a cluster, a controller or any single key never
+loses a secret: the repository plus any one remaining key recovers
+everything. It is a CRD and a controller, with no external store and no
+network hop in the decrypt path.
+
+**Org repo / website:** <https://github.com/OpScaleHub/keyfold>,
+<https://keyfold.opscale.ir>
+
+**Roadmap:** [ROADMAP.md](../../ROADMAP.md)
+
+**Contributing guide:** [CONTRIBUTING.md](../../CONTRIBUTING.md)
+
+**Code of conduct:** CNCF Code of Conduct v2.0
+
+**Adopters:** [ADOPTERS.md](../../ADOPTERS.md)
+
+**Maintainers:** [MAINTAINERS.md](../../MAINTAINERS.md)
+
+**Security policy / self-assessment:** [SECURITY.md](../../SECURITY.md),
+[self-assessment](../security/self-assessment.md)
+
+**Why CNCF?** Secrets are the part of GitOps that most teams still handle
+outside Git. keyfold is a vendor-neutral, Kubernetes-native answer to that,
+and it relies on neutral governance and outside security review more than
+most projects do. CNCF membership gives it both, and connects it with the
+GitOps tools it plugs into.
+
+**Benefit to the landscape:** keyfold adds a **recoverable**,
+multi-recipient approach to secrets in Git. The model fits the multi-cluster
+estates the landscape is moving toward: seal once to N clusters plus a
+recovery key, and recover from Git.
+
+**Cloud-native fit:** keyfold is declarative (a CRD) and reconciled by a
+controller. It doesn't depend on any particular apply path, has no runtime
+external dependency, and supports a restricted Pod Security profile.
+
+**Cloud-native integration:**
+- It works with any GitOps engine: Argo CD and Flux apply `GitSecret`s like
+  any other resource.
+- It uses Kubernetes admission webhooks, owner references and the Helm and
+  OCI distribution model.
+
+**Overlap with existing CNCF projects:**
+- **External Secrets Operator** syncs from an external store at runtime.
+  keyfold keeps the source of truth in Git and has no runtime dependency.
+  They can be used together.
+- **SOPS** (a CNCF Sandbox project) encrypts files, but has no
+  controller and no recovery-key model of its own. keyfold's file-level CLI
+  is closer to SOPS, and its `GitSecret` controller closer to Sealed
+  Secrets.
+
+**Similar projects:** Sealed Secrets (Bitnami), SOPS, External Secrets
+Operator, git-crypt.
+
+**Landscape:** to be added under *Provisioning → Security & Compliance*. The
+PR to cncf/landscape is still to do.
+
+**Business / product separation:** the project is Apache-2.0, and no paid
+product is built on it. Any future commercial offering would stay separate
+from the project.
+
+**Community size:** 🟡 fill in at submission time: stars, forks,
+contributors and known adopters.
+
+**Project champions / TOC contacts:** 🟡 to be identified, e.g. through TAG
+Security or TAG App Delivery.
+
+**Additional information:** an independent review of v0.11.0 was remediated
+publicly across v0.11.1 – v0.12.1, and a second full external audit is
+planned before 1.0 ([audit scope](../security/audit-scope.md)).

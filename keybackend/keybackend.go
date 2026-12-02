@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Package keybackend resolves the symmetric key used to encrypt/decrypt a
 // repository's tracked files. Backends are pluggable so new sources (GPG,
 // cloud KMS) can be added later without touching the CLI or crypto layers.

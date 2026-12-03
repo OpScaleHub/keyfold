@@ -8,6 +8,10 @@ made and how someone becomes a maintainer.
 |---|---|---|---|
 | AliReza Taleghani | [@AliRezaTaleghani](https://github.com/AliRezaTaleghani) | OpScaleHub | Lead maintainer; all areas, security response |
 
+## Reviewers
+
+None yet. See [GOVERNANCE.md](GOVERNANCE.md#becoming-a-reviewer-or-maintainer).
+
 ## Emeritus
 
 None yet.
@@ -16,5 +20,5 @@ None yet.
 
 Keyfold wants maintainers from more than one organisation. If you have been
 reviewing or contributing regularly and would like to help maintain the
-project, open a discussion or contact a maintainer. The path is described in
-[GOVERNANCE.md](GOVERNANCE.md#becoming-a-maintainer).
+project, say so in [Discussions](https://github.com/OpScaleHub/keyfold/discussions) or contact a maintainer. The path is described in
+[GOVERNANCE.md](GOVERNANCE.md#becoming-a-reviewer-or-maintainer).

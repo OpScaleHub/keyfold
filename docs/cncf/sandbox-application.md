@@ -27,7 +27,7 @@ do. Don't submit until there are no ⛔ items and the
 | More than one maintainer | ⛔ | The TOC weighs single-maintainer projects as a sustainability risk. Recruit at least one more, ideally from another organisation. |
 | Adopters | 🟡 | Maintainer-operated: [HVO case study](../case-studies/hvo.md), with drill evidence. Independent adopters are still needed |
 | Project presentation | 🟡 | A short talk or recorded demo (a CNCF TAG Security session works well) |
-| Artifact Hub listing | 🟡 | Register the OCI chart repository; the chart already has the annotations |
+| Artifact Hub listing | ✅ | [Listed](https://artifacthub.io/packages/helm/keyfold/keyfold) under the opscalehub organisation, Verified Publisher |
 | Trademark and accounts transfer | 🟡 | Confirm that "keyfold" and the domain can move to the Linux Foundation |
 
 ## Draft answers

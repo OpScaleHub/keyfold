@@ -155,7 +155,7 @@ jobs:
       - name: chart invariants (Pod Security, selectors, naming, required values)
         run: |
           set -euo pipefail
-          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet --break-system-packages pyyaml
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet --break-system-packages --require-hashes -r hack/ci-requirements.txt
           all=$(helm template keyfold ./charts/keyfold \
             --set gpgPrivateKey.existingSecret=dummy-gpg \
             --set webhook.enabled=true --set servePubKey.enabled=true \
@@ -192,7 +192,7 @@ jobs:
       - name: NetworkPolicy renders and selects the controller
         run: |
           set -euo pipefail
-          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet --break-system-packages pyyaml
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet --break-system-packages --require-hashes -r hack/ci-requirements.txt
           all=$(helm template keyfold ./charts/keyfold \
             --set gpgPrivateKey.existingSecret=dummy-gpg \
             --set webhook.enabled=true --set servePubKey.enabled=true \
@@ -249,7 +249,7 @@ jobs:
         run: |
           go install sigs.k8s.io/kind@v0.31.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet --break-system-packages pyyaml
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet --break-system-packages --require-hashes -r hack/ci-requirements.txt
 
       - name: Create cluster
         run: |

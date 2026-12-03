@@ -21,13 +21,13 @@ do. Don't submit until there are no ⛔ items and the
 | Ecosystem positioning | ✅ | [docs/ecosystem.md](../ecosystem.md) |
 | Contributor onboarding | ✅ | [Code tour](../contributing/architecture-tour.md), a five-minute kind trial, `good first issue` labels, Discussions enabled |
 | Signed releases, provenance, SBOM | ✅ | See [SECURITY.md](../../SECURITY.md#verifying-a-release) |
-| OpenSSF Scorecard | 🟡 | 7.4 on 2026-12-03. Signed-Releases is fixed from the next tag (#167). The remaining low checks (Code-Review, Branch-Protection, Contributors, CII-Best-Practices) depend on the ⛔ items below |
+| OpenSSF Scorecard | 🟡 | 8.2 on 2026-12-03 (from 7.4 earlier the same day). Signed-Releases rises as releases with provenance bundles (v0.12.2+) replace older ones in its window; CodeQL now runs on every commit. Code-Review and Contributors rise only with reviewed PRs and outside contributors over time |
 | OpenSSF Best Practices badge | ✅ | [Passing](https://www.bestpractices.dev/projects/17431), 2026-12-03 |
-| DCO enforcement | ⛔ | A maintainer installs the [DCO GitHub App](https://github.com/apps/dco) and makes it a required check |
+| DCO enforcement | ✅ | [DCO GitHub App](https://github.com/apps/dco) installed; `DCO` is a required status check on `main` (2026-12-03) |
 | More than one maintainer | 🟡 | Three maintainers since December 2026, one independent ([MAINTAINERS.md](../../MAINTAINERS.md)). Most contributions still come from the lead maintainer, so active review by the new maintainers needs to show in the history |
 | Adopters | 🟡 | Maintainer-operated: [HVO case study](../case-studies/hvo.md), with drill evidence. Independent adopters are still needed |
 | Project presentation | 🟡 | A short talk or recorded demo (a CNCF TAG Security session works well) |
-| Artifact Hub listing | ✅ | [Listed](https://artifacthub.io/packages/helm/keyfold/keyfold) under the opscalehub organisation, Verified Publisher |
+| Artifact Hub listing | ✅ | [Listed](https://artifacthub.io/packages/helm/keyfold/keyfold) under the opscalehub organisation, Verified Publisher; Official badge requested in [artifacthub/hub#4969](https://github.com/artifacthub/hub/issues/4969) |
 | Trademark and accounts transfer | 🟡 | Confirm that "keyfold" and the domain can move to the Linux Foundation |
 
 ## Draft answers

@@ -57,6 +57,8 @@ Commands:
                        config-matched file under it.
   verify               Check that every config-matched file committed at
                        HEAD is actually encrypted (exit 3 if not).
+    --since <rev>      Instead, check every commit in <rev>..HEAD, without
+                       the key (for CI; the config at <rev> decides).
   adduser [recipient]  gpg backend only: grant a GPG recipient access
                        (cheap -- rewraps the existing key, no file
                        re-encryption). Omit the argument to pick from
@@ -111,7 +113,7 @@ func run(args []string) int {
 	case "rotate-keys":
 		return cmdRotateKeys()
 	case "verify":
-		return cmdVerify()
+		return cmdVerify(args[1:])
 	case "hook":
 		return cmdHook(args[1:])
 	case "adduser":
@@ -390,10 +392,34 @@ func cmdRotateKeys() int {
 	return exitOK
 }
 
-func cmdVerify() int {
+func cmdVerify(args []string) int {
+	fs := flag.NewFlagSet("verify", flag.ContinueOnError)
+	since := fs.String("since", "", "check every commit in <rev>..HEAD (keyless, for CI) instead of HEAD")
+	if err := fs.Parse(args); err != nil {
+		return exitError
+	}
+	if fs.NArg() > 0 {
+		fmt.Fprintf(os.Stderr, "Error: verify takes no arguments (got %q)\n", fs.Args())
+		return exitError
+	}
 	ctx, err := cli.Load()
 	if err != nil {
 		return fail(err)
+	}
+	if *since != "" {
+		problems, err := ctx.VerifyRange(*since, "HEAD")
+		if err != nil {
+			return fail(err)
+		}
+		if len(problems) > 0 {
+			fmt.Fprintf(os.Stderr, "verify: found plaintext in commits %s..HEAD:\n", *since)
+			for _, p := range problems {
+				fmt.Fprintf(os.Stderr, "  %s\n", p)
+			}
+			return exitVerifyFound
+		}
+		fmt.Printf("verify: OK - every commit in %s..HEAD keeps matched files encrypted.\n", *since)
+		return exitOK
 	}
 	if !gitutil.HasCommits(ctx.RepoRoot) {
 		fmt.Println("verify: nothing committed yet - there is no HEAD to check.")

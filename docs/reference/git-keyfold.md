@@ -32,6 +32,7 @@ from source needs Go 1.26+ and `git`; `gpg` is needed for the `gpg` backend.
 | `decrypt <path...>` | Decrypt specific files in place. |
 | `rotate-keys` | Generate a new key and re-encrypt every config-matched file under it. |
 | `verify` | Check every config-matched file and `k8s_secret_paths` manifest committed at `HEAD` is actually, authentically encrypted (and that the raw `file`-backend key isn't committed); exits 3 if not. Requires the key — it fails closed (exit 2) rather than skip the one check that proves anything. |
+| `verify --since <rev>` | Check every commit in `<rev>..HEAD` instead, structurally and **without the key**, with the config at `<rev>` deciding first. Built for CI: see [Block plaintext in CI](../guides/ci-verify.md). |
 | `adduser [recipient]` | `gpg` backend only: grant a recipient access — cheap, rewraps the existing key without touching any file. Omit the argument to pick interactively from your local public keyring. |
 | `removeuser <recipient>` | `gpg` backend only: revoke a recipient and rotate to a brand new key — a removed recipient already saw the old one, so this re-encrypts every matched file. |
 | `hook <name>` | Internal — invoked by the installed hooks, not typically run by hand. |

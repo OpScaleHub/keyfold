@@ -557,3 +557,50 @@ func TestHooksWithoutConfigExitQuietly(t *testing.T) {
 		t.Errorf("hook post-checkout with an invalid config exited 0, want a failure")
 	}
 }
+
+// verify --since checks every commit in the range without the key (#177):
+// plaintext that a later commit deletes is still caught, a commit cannot
+// exempt itself by rewriting .keyfold.yml, and a clean range passes.
+func TestCLIVerifySinceChecksEveryCommitWithoutKey(t *testing.T) {
+	bin := buildBinary(t)
+	withBinOnPath(t, bin)
+	repo := initGitRepo(t)
+
+	if _, _, code := runBin(t, bin, repo, "init", "secrets/**"); code != 0 {
+		t.Fatalf("init failed")
+	}
+	runGit(t, repo, "add", ".keyfold.yml", ".gitignore")
+	runGit(t, repo, "commit", "-q", "-m", "init")
+	base := strings.TrimSpace(runGit(t, repo, "rev-parse", "HEAD"))
+
+	// CI holds no key.
+	if err := os.RemoveAll(filepath.Join(repo, ".keyfold")); err != nil {
+		t.Fatal(err)
+	}
+	if out, stderr, code := runBin(t, bin, repo, "verify", "--since", base); code != 0 {
+		t.Fatalf("empty range: code=%d stdout=%q stderr=%q", code, out, stderr)
+	}
+
+	os.MkdirAll(filepath.Join(repo, "secrets"), 0o755)
+	os.WriteFile(filepath.Join(repo, "secrets", "db.yaml"), []byte("password: hunter2\n"), 0o644)
+	runGit(t, repo, "add", "secrets/db.yaml")
+	runGit(t, repo, "commit", "-q", "--no-verify", "-m", "leak")
+	runGit(t, repo, "rm", "-q", "secrets/db.yaml")
+	runGit(t, repo, "commit", "-q", "--no-verify", "-m", "hide the leak")
+
+	_, stderr, code := runBin(t, bin, repo, "verify", "--since", base)
+	if code != 3 || !strings.Contains(stderr, "secrets/db.yaml") {
+		t.Fatalf("leak deleted later: code=%d stderr=%q, want 3 naming secrets/db.yaml", code, stderr)
+	}
+
+	// A commit that narrows the config and adds plaintext in one go.
+	runGit(t, repo, "reset", "-q", "--hard", base)
+	os.WriteFile(filepath.Join(repo, ".keyfold.yml"), []byte("patterns:\n  - nothing/**\n"), 0o644)
+	os.MkdirAll(filepath.Join(repo, "secrets"), 0o755)
+	os.WriteFile(filepath.Join(repo, "secrets", "db.yaml"), []byte("password: hunter2\n"), 0o644)
+	runGit(t, repo, "add", ".keyfold.yml", "secrets/db.yaml")
+	runGit(t, repo, "commit", "-q", "--no-verify", "-m", "narrow and leak")
+	if _, stderr, code := runBin(t, bin, repo, "verify", "--since", base); code != 3 {
+		t.Fatalf("narrowed config: code=%d stderr=%q, want 3", code, stderr)
+	}
+}

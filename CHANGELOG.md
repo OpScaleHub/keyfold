@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added
+
+- `git keyfold verify --since <rev>` checks every commit in `<rev>..HEAD`,
+  without the key, with the config at `<rev>` deciding first. A reusable
+  GitHub Action, `OpScaleHub/keyfold/.github/actions/verify`, installs a
+  checksum- and provenance-verified `git-keyfold` and runs it on pull
+  requests, merge queues and pushes. See docs/guides/ci-verify.md (#177).
+- `examples/drills/recovery.sh`, a recovery drill to run on a schedule. It
+  covers sealing, offline recovery, controller-key rotation and
+  fail-closed behaviour, and runs in the e2e tests. The disaster-recovery
+  doc now has a procedure for drilling the offline recovery key (#179).
+- ADR-0008 (proposed): the git plugin can take its recipients from the
+  keyring file (#178).
+
 ## v0.12.3 — 2026-12-03
 
 ### Fixed

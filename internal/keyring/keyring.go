@@ -69,8 +69,9 @@ func Parse(name string, raw []byte) ([]Entry, error) {
 		return nil, fmt.Errorf("keyring %s: %d bytes, over the %d limit", name, len(raw), maxBytes)
 	}
 	var f file
+	// Unknown fields are tolerated, as the keyfold CLI does, since both
+	// read the same file (a keyring may carry notes such as a name).
 	dec := yaml.NewDecoder(bytes.NewReader(raw))
-	dec.KnownFields(true)
 	if err := dec.Decode(&f); err != nil && !errors.Is(err, io.EOF) {
 		return nil, fmt.Errorf("keyring %s: %w", name, err)
 	}

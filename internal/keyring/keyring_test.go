@@ -49,10 +49,16 @@ func TestParseRejects(t *testing.T) {
 		"empty":       "recipients: []\n",
 		"short fpr":   "recipients:\n  - fingerprint: ABCD\n",
 		"bad role":    "recipients:\n  - fingerprint: " + fpA + "\n    role: admin\n",
-		"unknown key": "recipients:\n  - fingerprint: " + fpA + "\n    email: x@y\n",
 	} {
 		if _, err := Parse("k", []byte(raw)); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+// Extra fields are tolerated, matching the keyfold CLI's reader.
+func TestParseToleratesExtraFields(t *testing.T) {
+	if _, err := Parse("k", []byte("recipients:\n  - fingerprint: "+fpA+"\n    name: Ops\n")); err != nil {
+		t.Fatal(err)
 	}
 }

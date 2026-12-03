@@ -604,3 +604,97 @@ func TestCLIVerifySinceChecksEveryCommitWithoutKey(t *testing.T) {
 		t.Fatalf("narrowed config: code=%d stderr=%q, want 3", code, stderr)
 	}
 }
+
+// ADR-0008: recipients come from the keyring by role. status reports
+// drift, adduser and rotate-keys point at sync-recipients, and
+// sync-recipients rewraps to human+recovery (not the controller), using
+// the keyring's embedded public keys without importing them.
+func TestCLISyncRecipientsFromKeyring(t *testing.T) {
+	if !gpgutil.Available() {
+		t.Skip("gpg not installed")
+	}
+	if runtime.GOOS == "windows" {
+		t.Skip("gpg-agent unreliable on windows CI runners")
+	}
+	bin := buildBinary(t)
+	withBinOnPath(t, bin)
+	repo := initGitRepo(t)
+
+	gen := func(home, uid string) (fpr, pub string) {
+		t.Helper()
+		cmd := exec.Command(gpgutil.Binary, "--batch", "--passphrase", "", "--quick-generate-key", uid, "default", "default", "never")
+		cmd.Env = append(os.Environ(), "GNUPGHOME="+home)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("generate %s: %v: %s", uid, err, out)
+		}
+		out, err := exec.Command("sh", "-c", "GNUPGHOME="+home+" "+gpgutil.Binary+" --batch --with-colons --list-keys | awk -F: '/^fpr/{print $10; exit}'").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		fpr = strings.TrimSpace(string(out))
+		exp := exec.Command(gpgutil.Binary, "--batch", "--armor", "--export", fpr)
+		exp.Env = append(os.Environ(), "GNUPGHOME="+home)
+		b, err := exp.Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fpr, string(b)
+	}
+	me := shortTempDir(t)
+	recoveryHome := shortTempDir(t)
+	ctrlHome := shortTempDir(t)
+	human, _ := gen(me, "Human <h@example.com>")
+	recovery, recoveryPub := gen(recoveryHome, "Recovery <r@example.com>")
+	ctrl, ctrlPub := gen(ctrlHome, "Controller <c@example.com>")
+	t.Setenv("GNUPGHOME", me)
+
+	if _, stderr, code := runBin(t, bin, repo, "init", "--key-backend", "gpg", "--gpg-recipient", human, "secrets/**"); code != 0 {
+		t.Fatalf("init: %q", stderr)
+	}
+	indent := func(s string) string { return "      " + strings.ReplaceAll(strings.TrimSpace(s), "\n", "\n      ") + "\n" }
+	kr := "recipients:\n" +
+		"  - fingerprint: " + human + "\n    role: human\n" +
+		"  - fingerprint: " + recovery + "\n    role: recovery\n    publicKey: |\n" + indent(recoveryPub) +
+		"  - fingerprint: " + ctrl + "\n    role: controller\n    publicKey: |\n" + indent(ctrlPub)
+	os.WriteFile(filepath.Join(repo, "keyring.yaml"), []byte(kr), 0o644)
+	cfgPath := filepath.Join(repo, ".keyfold.yml")
+	cfg, _ := os.ReadFile(cfgPath)
+	os.WriteFile(cfgPath, append(cfg, []byte("recipients:\n  keyring: keyring.yaml\n")...), 0o644)
+
+	out, stderr, code := runBin(t, bin, repo, "status")
+	if code != 0 || !strings.Contains(out, "Out of sync with keyring.yaml") || !strings.Contains(out, "+ "+recovery) {
+		t.Fatalf("status drift: code=%d out=%q stderr=%q", code, out, stderr)
+	}
+	if _, stderr, code := runBin(t, bin, repo, "adduser", recovery); code == 0 || !strings.Contains(stderr, "sync-recipients") {
+		t.Fatalf("adduser with a keyring source: code=%d stderr=%q", code, stderr)
+	}
+	if _, stderr, code := runBin(t, bin, repo, "rotate-keys"); code == 0 || !strings.Contains(stderr, "sync-recipients") {
+		t.Fatalf("rotate-keys while drifted: code=%d stderr=%q", code, stderr)
+	}
+
+	if out, stderr, code := runBin(t, bin, repo, "sync-recipients"); code != 0 {
+		t.Fatalf("sync-recipients: code=%d out=%q stderr=%q", code, out, stderr)
+	}
+	out, _, _ = runBin(t, bin, repo, "status")
+	if !strings.Contains(out, "In sync with keyring.yaml") || strings.Contains(out, ctrl) {
+		t.Fatalf("after sync: %q (controller must not be a recipient)", out)
+	}
+	saved, _ := os.ReadFile(cfgPath)
+	if !strings.Contains(string(saved), "keyring: keyring.yaml") {
+		t.Fatalf("recipients: lost from the saved config: %q", saved)
+	}
+
+	// The recovery key alone opens the rewrapped key.
+	dec := exec.Command(gpgutil.Binary, "--batch", "--decrypt", filepath.Join(repo, ".keyfold", "key.gpg"))
+	dec.Env = append(os.Environ(), "GNUPGHOME="+recoveryHome)
+	if out, err := dec.CombinedOutput(); err != nil {
+		t.Fatalf("recovery key cannot open the key: %v: %s", err, out)
+	}
+	// Its public key was used, not imported into the operator's keyring.
+	if keys, _ := gpgutil.ListPublicKeys(recovery); len(keys) != 0 {
+		t.Fatalf("recovery public key was imported into the operator keyring")
+	}
+	if _, _, code := runBin(t, bin, repo, "sync-recipients"); code != 0 {
+		t.Fatalf("second sync should be a no-op")
+	}
+}

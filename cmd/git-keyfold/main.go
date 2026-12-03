@@ -67,6 +67,9 @@ Commands:
                        gpg backend only: revoke a recipient and rotate
                        to a brand new key (a removed recipient already
                        saw the old one, so this re-encrypts every file).
+  sync-recipients      gpg backend with recipients: in the config: rewrap
+                       the key to the keyring's selected roles and record
+                       them in gpg_recipients (no file re-encryption).
   hook <name>          Internal: invoked by the installed git hooks
                        (pre-commit, post-checkout, post-merge, pre-push).
   version              Show version information.
@@ -116,6 +119,8 @@ func run(args []string) int {
 		return cmdVerify(args[1:])
 	case "hook":
 		return cmdHook(args[1:])
+	case "sync-recipients":
+		return cmdSyncRecipients()
 	case "adduser":
 		return cmdAddUser(args[1:])
 	case "removeuser":
@@ -321,7 +326,6 @@ func cmdStatus() int {
 	}
 	if len(states) == 0 {
 		fmt.Println("No files match the configured patterns.")
-		return exitOK
 	}
 	for _, s := range states {
 		hidden := ""
@@ -335,6 +339,49 @@ func cmdStatus() int {
 		for _, r := range ctx.Config.GPGRecipients {
 			fmt.Printf("  %s\n", r)
 		}
+		drift, err := ctx.RecipientDrift()
+		if err != nil {
+			return fail(err)
+		}
+		if drift != nil {
+			if drift.InSync() {
+				fmt.Printf("In sync with %s.\n", drift.Keyring)
+			} else {
+				fmt.Printf("Out of sync with %s -- run `git keyfold sync-recipients`:\n", drift.Keyring)
+				for _, r := range drift.Add {
+					fmt.Printf("  + %s\n", r)
+				}
+				for _, r := range drift.Remove {
+					fmt.Printf("  - %s\n", r)
+				}
+			}
+		}
+	}
+	return exitOK
+}
+
+func cmdSyncRecipients() int {
+	ctx, err := cli.Load()
+	if err != nil {
+		return fail(err)
+	}
+	d, err := ctx.SyncRecipients()
+	if err != nil {
+		return fail(err)
+	}
+	if d.InSync() {
+		fmt.Printf("Already in sync with %s.\n", d.Keyring)
+		return exitOK
+	}
+	for _, r := range d.Add {
+		fmt.Printf("  + %s\n", r)
+	}
+	for _, r := range d.Remove {
+		fmt.Printf("  - %s\n", r)
+	}
+	fmt.Printf("Rewrapped the key to %d recipient(s) from %s. Commit %s and the key file.\n", len(d.Selected), d.Keyring, ctx.Config.KeySource)
+	if len(d.Remove) > 0 {
+		fmt.Println("Removed recipients may have kept the old key: run `git keyfold rotate-keys` if that matters (rewrap is not revocation).")
 	}
 	return exitOK
 }
@@ -377,6 +424,11 @@ func cmdRotateKeys() int {
 	ctx, err := cli.Load()
 	if err != nil {
 		return fail(err)
+	}
+	if d, err := ctx.RecipientDrift(); err != nil {
+		return fail(err)
+	} else if d != nil && !d.InSync() {
+		return fail(fmt.Errorf("rotate-keys: gpg_recipients is out of sync with %s -- run `git keyfold sync-recipients` first, so the new key is wrapped to the keyring's recipients", d.Keyring))
 	}
 	result, err := ctx.RotateKeys()
 	if result != nil && result.KeyExportHex != "" {

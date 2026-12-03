@@ -25,6 +25,9 @@ func (c *Context) RemoveUser(recipient string) (*RemoveUserResult, error) {
 	if c.Config.KeyBackend != "gpg" {
 		return nil, fmt.Errorf("removeuser: only supported with key_backend: gpg")
 	}
+	if c.Config.Recipients != nil {
+		return nil, c.errKeyringIsSource("removeuser")
+	}
 	// gpg_recipients from the machine-local global config are re-merged on
 	// every load, so removing the fingerprint only from the repo config
 	// would silently re-grant access on the next rewrap (threat T4).

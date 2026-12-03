@@ -33,6 +33,7 @@ from source needs Go 1.26+ and `git`; `gpg` is needed for the `gpg` backend.
 | `rotate-keys` | Generate a new key and re-encrypt every config-matched file under it. |
 | `verify` | Check every config-matched file and `k8s_secret_paths` manifest committed at `HEAD` is actually, authentically encrypted (and that the raw `file`-backend key isn't committed); exits 3 if not. Requires the key — it fails closed (exit 2) rather than skip the one check that proves anything. |
 | `verify --since <rev>` | Check every commit in `<rev>..HEAD` instead, structurally and **without the key**, with the config at `<rev>` deciding first. Built for CI: see [Block plaintext in CI](../guides/ci-verify.md). |
+| `sync-recipients` | `gpg` backend with `recipients:` in the config: rewrap the key to the keyring's selected roles and record them in `gpg_recipients` (no file re-encryption). |
 | `adduser [recipient]` | `gpg` backend only: grant a recipient access — cheap, rewraps the existing key without touching any file. Omit the argument to pick interactively from your local public keyring. |
 | `removeuser <recipient>` | `gpg` backend only: revoke a recipient and rotate to a brand new key — a removed recipient already saw the old one, so this re-encrypts every matched file. |
 | `hook <name>` | Internal — invoked by the installed hooks, not typically run by hand. |
@@ -103,6 +104,18 @@ Repos created before this existed have no `repo_id` and keep working unchanged;
   ```
 
   Both `adduser`/`removeuser` require `key_backend: gpg` and error otherwise. `status` additionally lists current recipients for this backend.
+
+  **One recipient list for GitSecrets and the repository key** (v0.12.6+, [ADR-0008](../adr/0008-shared-recipient-list.md)): point the config at the same [keyring file](../architecture/keyring.md) your GitSecrets are sealed from, and pick roles:
+
+  ```yaml
+  key_backend: gpg
+  recipients:
+    keyring: clusters/prod/keyring.yaml   # repo-relative; no URLs
+    roles: [human, recovery]              # the default; never deprecated
+  gpg_recipients: [...]                   # written by sync-recipients: who the key is wrapped to now
+  ```
+
+  `status` reports drift between the two lists. After editing the keyring, run `git keyfold sync-recipients`: it rewraps the key to the selected roles and rewrites `gpg_recipients`, so commit both. It uses the keyring's embedded `publicKey` blocks without importing them into your GPG keyring, and needs a current recipient's private key, as `adduser` does. While `recipients` is set, `adduser` and `removeuser` refuse; edit the keyring instead. `rotate-keys` refuses while the lists differ. The controller role is not selected by default: no cluster needs the repository key. Removing someone is not revocation: run `rotate-keys` if they may have kept the key.
 
   **CI and other non-interactive sessions**: there is no pinentry to type a passphrase into. Give the job its own recipient identity — a passphrase-less key in an ephemeral `GNUPGHOME` on the runner, added with `adduser` — rather than sharing a person's key or falling back to the `file`/`env` backends, which mean distributing the raw content key.
 

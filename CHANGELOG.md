@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Added
+
+- **One recipient list for GitSecrets and the git plugin** (ADR-0008, #178):
+  `recipients: {keyring, roles}` in `.keyfold.yml` takes the repository
+  key's recipients from the keyring file by role. The default roles are
+  human and recovery, never the controller. `git keyfold status` reports
+  drift from the keyring, and the new `git keyfold sync-recipients`
+  rewraps the key and records the list in `gpg_recipients`. While the
+  keyring is the source, `adduser` and `removeuser` refuse, and
+  `rotate-keys` refuses while the lists differ.
+
+## v0.12.5 — 2026-12-03
+
 ### Changed
 
 - **`.keyfold.yml` rejects unknown keys** (ADR-0008, step 1). Before, a

@@ -92,6 +92,11 @@ type Config struct {
 	// identifiers — so this is committed as part of the repo config,
 	// same as Patterns/Exclude.
 	GPGRecipients []string `yaml:"gpg_recipients,omitempty"`
+	// Recipients, when set, names the keyring file the gpg recipient list
+	// comes from (ADR-0008). GPGRecipients then records who the key is
+	// currently wrapped to: `git keyfold sync-recipients` rewrites it,
+	// and `status` reports any drift from the keyring. Repo-local only.
+	Recipients *RecipientsSource `yaml:"recipients,omitempty"`
 	// K8sSecretPaths are repo-relative paths (not globs — an explicit
 	// list, since expected usage is a handful of manifests) opted into
 	// kubectl-keyfold's per-value encryption instead of Keyfold's
@@ -105,6 +110,14 @@ type Config struct {
 	// neither repo-enc:v1: ciphertext nor listed here as an accidental
 	// plaintext leak.
 	K8sPlaintextKeys map[string][]string `yaml:"k8s_plaintext_keys,omitempty"`
+}
+
+// RecipientsSource selects recipients from a keyring file by role.
+type RecipientsSource struct {
+	// Keyring is a repo-relative path to a keyring file.
+	Keyring string `yaml:"keyring"`
+	// Roles to select; empty means human and recovery.
+	Roles []string `yaml:"roles,omitempty"`
 }
 
 // validBackends are the key_backend values recognized by this build.
@@ -278,7 +291,12 @@ func MergeGlobalFor(name string, repo *Config) (*Config, error) {
 		}
 	}
 	cfg.RepoID = "" // repo_id is repo-local: never inherited from the global config
+	if repo.Recipients != nil && len(cfg.GPGRecipients) > 0 {
+		return nil, fmt.Errorf("config: the repository takes its recipients from %s, so the global config must not add gpg_recipients -- remove them there", repo.Recipients.Keyring)
+	}
+	cfg.Recipients = nil // repo-local only
 	mergeInto(cfg, repo)
+	cfg.Recipients = repo.Recipients
 	cfg.GPGRecipients = canonicalFingerprints(cfg.GPGRecipients)
 	cfg.Exclude = append([]string{}, repo.Exclude...)
 	cfg.K8sPlaintextKeys = repo.K8sPlaintextKeys
@@ -399,6 +417,27 @@ func (c *Config) Validate() error {
 	for _, r := range c.GPGRecipients {
 		if !gpgutil.ValidFingerprint(r) {
 			return fmt.Errorf("config: gpg_recipients entry %q is not a full GPG fingerprint (40 or 64 hex characters) — short IDs and emails are ambiguous and not accepted", r)
+		}
+	}
+	if r := c.Recipients; r != nil {
+		if c.KeyBackend != "gpg" {
+			return fmt.Errorf("config: recipients requires key_backend: gpg")
+		}
+		k := filepath.ToSlash(r.Keyring)
+		if k == "" || strings.Contains(k, "://") || strings.HasPrefix(k, "/") || filepath.IsAbs(r.Keyring) {
+			return fmt.Errorf("config: recipients.keyring %q must be a repo-relative path (no URLs), so the policy is reviewed in the same commit", r.Keyring)
+		}
+		for _, part := range strings.Split(k, "/") {
+			if part == ".." {
+				return fmt.Errorf("config: recipients.keyring %q must not contain '..'", r.Keyring)
+			}
+		}
+		for _, role := range r.Roles {
+			switch role {
+			case "human", "controller", "recovery":
+			default:
+				return fmt.Errorf("config: recipients.roles: %q is not one of human, controller, recovery", role)
+			}
 		}
 	}
 	for _, p := range append(append([]string{}, c.Patterns...), c.Exclude...) {

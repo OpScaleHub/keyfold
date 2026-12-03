@@ -27,6 +27,9 @@ func (c *Context) AddUser(recipient string) (*AddUserResult, error) {
 	if c.Config.KeyBackend != "gpg" {
 		return nil, fmt.Errorf("adduser: only supported with key_backend: gpg")
 	}
+	if c.Config.Recipients != nil {
+		return nil, c.errKeyringIsSource("adduser")
+	}
 	if !gpgutil.ValidFingerprint(recipient) {
 		return nil, fmt.Errorf("adduser: %q is not a full GPG fingerprint (40 or 64 hex characters) — short IDs and emails are ambiguous and not accepted", recipient)
 	}

@@ -535,3 +535,25 @@ func TestCLIVerifyWithNoCommits(t *testing.T) {
 		t.Fatalf("verify on an empty repo: code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 }
+
+// Hooks stay installed when a branch without .keyfold.yml is checked out
+// (or pulled), so every hook must exit 0 quietly there (#185), while an
+// invalid config still fails.
+func TestHooksWithoutConfigExitQuietly(t *testing.T) {
+	bin := buildBinary(t)
+	repo := t.TempDir()
+	runGit(t, repo, "init", "-q")
+	for _, hook := range []string{"pre-commit", "post-checkout", "post-merge", "pre-push"} {
+		stdout, stderr, code := runBin(t, bin, repo, "hook", hook)
+		if code != 0 || stdout != "" || stderr != "" {
+			t.Errorf("hook %s without config: code=%d stdout=%q stderr=%q, want 0 and no output", hook, code, stdout, stderr)
+		}
+	}
+
+	if err := os.WriteFile(filepath.Join(repo, ".keyfold.yml"), []byte("not: [valid"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, code := runBin(t, bin, repo, "hook", "post-checkout"); code == 0 {
+		t.Errorf("hook post-checkout with an invalid config exited 0, want a failure")
+	}
+}

@@ -34,7 +34,9 @@ after a private-key compromise. See the threat model for why.
 
 ## Supported versions
 
-The latest tagged release. `git-secret-server` (the former External Secrets
+The latest minor release line receives fixes. Critical security fixes for
+older lines are considered case by case. The full policy and compatibility
+matrix are in [RELEASES.md](RELEASES.md). `git-secret-server` (the former External Secrets
 Operator bridge) was removed after v0.10.0 and is no longer supported; its last
 published artifacts are v0.10.0.
 
@@ -53,6 +55,14 @@ Every tagged release carries cryptographic provenance in addition to the
 
 ```
 gh attestation verify ./keyfold-linux-amd64 --repo OpScaleHub/keyfold
+```
+
+Offline, from v0.12.2 onwards, verify against the bundle attached to the
+release:
+
+```
+gh attestation verify ./keyfold-linux-amd64 \
+  --bundle provenance-linux-amd64.sigstore.json --repo OpScaleHub/keyfold
 ```
 
 **Container images** — signed with keyless [cosign](https://docs.sigstore.dev/),

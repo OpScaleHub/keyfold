@@ -126,12 +126,19 @@ jobs:
       # OpScaleHub/keyfold`. Unlike the .sha256 sidecars, this cannot be
       # forged by whoever can edit the release assets.
       - name: Attest build provenance
+        id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             ${{ env.ASSET_PATH }}
             ${{ env.KUBECTL_ASSET_PATH }}
             ${{ env.SEAL_ASSET_PATH }}
+
+      # Attach the provenance bundle itself so it can be verified offline
+      # (`gh attestation verify <file> --bundle <bundle> --repo ...`) and so
+      # OpenSSF Scorecard's Signed-Releases check can find it.
+      - name: Save provenance bundle
+        run: cp "${{ steps.attest.outputs.bundle-path }}" "provenance-${{ matrix.goos }}-${{ matrix.goarch }}.sigstore.json"
 
       - name: Upload Release Asset
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
@@ -144,6 +151,7 @@ jobs:
             ${{ env.KUBECTL_ASSET_PATH }}.sha256
             ${{ env.SEAL_ASSET_PATH }}
             ${{ env.SEAL_ASSET_PATH }}.sha256
+            provenance-${{ matrix.goos }}-${{ matrix.goarch }}.sigstore.json
           # The create-release job has already made the release; this
           # only uploads to it.
 
@@ -195,10 +203,17 @@ jobs:
           sha256sum "${{ env.CONTROLLER_ASSET_PATH }}" > "${{ env.CONTROLLER_ASSET_PATH }}.sha256"
 
       - name: Attest build provenance
+        id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             ${{ env.CONTROLLER_ASSET_PATH }}
+
+      # Attach the provenance bundle itself so it can be verified offline
+      # (`gh attestation verify <file> --bundle <bundle> --repo ...`) and so
+      # OpenSSF Scorecard's Signed-Releases check can find it.
+      - name: Save provenance bundle
+        run: cp "${{ steps.attest.outputs.bundle-path }}" "provenance-controller-linux-${{ matrix.goarch }}.sigstore.json"
 
       - name: Upload Release Asset
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
@@ -207,6 +222,7 @@ jobs:
           files: |
             ${{ env.CONTROLLER_ASSET_PATH }}
             ${{ env.CONTROLLER_ASSET_PATH }}.sha256
+            provenance-controller-linux-${{ matrix.goarch }}.sigstore.json
 
   # One SPDX SBOM of the module graph, attached to the release. The
   # container images carry their own (finer-grained) SBOM attestation from

@@ -81,10 +81,11 @@ external dependency, and supports a restricted Pod Security profile.
 - **External Secrets Operator** syncs from an external store at runtime.
   keyfold keeps the source of truth in Git and has no runtime dependency.
   They can be used together.
-- **SOPS** (a CNCF Sandbox project) encrypts files, but has no
-  controller and no recovery-key model of its own. keyfold's file-level CLI
-  is closer to SOPS, and its `GitSecret` controller closer to Sealed
-  Secrets.
+- **SOPS** (a CNCF Sandbox project) is the closest data model: files
+  encrypted to several keys, any one of which decrypts. keyfold adds its own
+  controller and CRD (no GitOps plugin needed), binds each value to the object
+  it was sealed for, and adds commit-time plaintext guards. See
+  [ecosystem](../ecosystem.md) for the full comparison.
 
 **Similar projects:** Sealed Secrets (Bitnami), SOPS, External Secrets
 Operator, git-crypt.

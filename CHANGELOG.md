@@ -4,6 +4,17 @@
 
 ### Added
 
+- **Data format spec and conformance vectors**: docs/reference/format.md
+  documents the envelope, the GitSecret fields and AAD, and the git plugin
+  formats. `spec/vectors/envelope-v1.json` holds vectors that third-party
+  sealers (browser, other languages) can test against, including cases
+  that must fail. Keyfold's own tests check the same file, so a format
+  change can't land silently.
+
+## v0.12.6 — 2026-12-03
+
+### Added
+
 - **One recipient list for GitSecrets and the git plugin** (ADR-0008, #178):
   `recipients: {keyring, roles}` in `.keyfold.yml` takes the repository
   key's recipients from the keyring file by role. The default roles are

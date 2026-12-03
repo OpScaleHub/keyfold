@@ -40,6 +40,8 @@ Sealed Secrets, SOPS, External Secrets Operator, Vault/OpenBao and git-crypt.
   webhook, sealing UI.
 - [Keyring files](architecture/keyring.md) — per-environment recipient lists,
   embedded public keys, publishing a controller's key.
+- [Data formats](reference/format.md) — the envelope, GitSecret fields and
+  AAD, with conformance vectors for third-party sealers.
 - [Provenance](architecture/provenance.md) — which commit produced a `Secret`.
 - [Admission webhook](architecture/admission-webhook.md) and
   [sealing console](architecture/sealing-console.md).

@@ -1,6 +1,6 @@
 # ADR-0008 — The git plugin can take its recipients from the keyring file
 
-- Status: **Proposed** (#178). Code only after this is accepted.
+- Status: **Accepted** (2026-12-03). Step 1, strict config parsing, ships in v0.12.5; step 2, `recipients:`, ships in a later release (#178).
 
 ## Context
 
@@ -20,7 +20,7 @@ two places. Missing one is silent: someone keeps the ability to read the
 repository's sealing inputs after leaving, or the recovery key cannot
 open them.
 
-## Decision (proposed)
+## Decision
 
 `.keyfold.yml` may reference a keyring file and a role selector instead of
 listing fingerprints:

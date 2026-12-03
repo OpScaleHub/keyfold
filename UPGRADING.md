@@ -49,6 +49,15 @@ served.
 3. If you changed `webhook.enabled`, note it requires `replicaCount: 1` (see
    [docs/architecture/admission-webhook.md](docs/architecture/admission-webhook.md)).
 
+## Upgrading to v0.12.5: strict `.keyfold.yml`
+
+`.keyfold.yml` and the global config now reject unknown keys, which were
+silently ignored before. After upgrading `git-keyfold`, run
+`git keyfold status` in each repository. If it reports
+`field <name> not found`, the key was never doing anything: fix the
+spelling or remove it. Nothing else changes, and no files need
+re-encrypting.
+
 ## Upgrading to v0.12.x
 
 v0.12.0 completes the fixes from the v0.11.0 security audit. Most of it is

@@ -10,7 +10,7 @@ a patch or a minor release, and what is supported) is in
 Pushing a tag `vX.Y.Z` runs [release.yml](../../.github/workflows/release.yml),
 which:
 
-1. creates the GitHub release once, with generated notes;
+1. creates the GitHub release once, with the CHANGELOG's *Unreleased* section as its notes;
 2. builds the CLIs (linux, darwin, windows) and the controller binary;
 3. attaches `.sha256` checksums, SLSA provenance (also as
    `provenance-*.sigstore.json` bundles) and an SPDX SBOM;
@@ -25,15 +25,19 @@ involved. There is no long-lived signing key to hand over.
 ## Steps
 
 1. Make sure `main` is green and every PR meant for the release is merged.
-2. In a PR:
-   - move the CHANGELOG's *Unreleased* section under `## vX.Y.Z — YYYY-MM-DD`;
-   - add [UPGRADING.md](../../UPGRADING.md) steps for anything breaking.
-3. After that PR merges, tag the merge commit and push:
+   Each PR adds its own entries under *Unreleased* in the CHANGELOG, plus
+   [UPGRADING.md](../../UPGRADING.md) steps for anything breaking, so the
+   release needs no PR of its own.
+2. Tag `main` and push:
    ```bash
    git checkout main && git pull
    git tag -a vX.Y.Z -m "vX.Y.Z"
    git push origin vX.Y.Z
    ```
+   The workflow uses the *Unreleased* section, as it is at the tag, for the
+   GitHub release notes.
+3. The next PR that touches the CHANGELOG renames that section to
+   `## vX.Y.Z — YYYY-MM-DD` and opens a new, empty *Unreleased* above it.
 4. When the workflow finishes, check the release:
    ```bash
    gh release view vX.Y.Z

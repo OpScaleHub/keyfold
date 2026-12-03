@@ -1,6 +1,6 @@
 # ADR-0008 — The git plugin can take its recipients from the keyring file
 
-- Status: **Accepted** (2026-12-03). Step 1, strict config parsing, ships in v0.12.5; step 2, `recipients:`, ships in a later release (#178).
+- Status: **Accepted and implemented** (2026-12-03). Step 1, strict config parsing, shipped in v0.12.5; step 2, `recipients:` and `sync-recipients`, shipped in v0.12.6 (#178).
 
 ## Context
 
@@ -32,13 +32,18 @@ recipients:
   roles: [human, recovery]              # default: [human, recovery]
 ```
 
-1. **One source of truth.** The effective recipient list is the keyring
-   entries whose role is selected. `gpg_recipients` stays supported, but a
-   config may set only one of `gpg_recipients` or `recipients`.
+1. **One source of truth.** The keyring decides: the entries whose role
+   is selected (an entry without a role counts as `human`).
+   `gpg_recipients` stays in the config as the **record of who the key is
+   currently wrapped to**. `sync-recipients` rewrites it, so every change
+   of who can read shows up in the commit diff. A global config must not
+   add `gpg_recipients` to a repository that uses `recipients`.
+   (Implementation note: an earlier draft made the two keys mutually
+   exclusive. Keeping `gpg_recipients` as the record turned out simpler
+   for drift detection and rotation, and fully backward compatible.)
 2. **The controller does not wrap the repository key by default.** The
    repository key protects sealing *inputs*, which no cluster needs. HVO
-   deliberately excludes it. Selecting `controller` is allowed, but
-   `status` warns about it.
+   deliberately excludes it. Selecting `controller` is allowed.
 3. **`deprecated` is never selected,** matching how sealing treats it.
 4. **Rewrap is explicit.** When the keyring changes, nothing is rewrapped
    automatically:

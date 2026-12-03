@@ -79,6 +79,15 @@ workstation, a CI job). Each block must be **exactly** the key its
 `fingerprint` names; a different key, or extra keys in the same block, are
 rejected.
 
+### The git plugin uses the same file
+
+A repository with `key_backend: gpg` can take its recipients from this
+file too, by role (`recipients:` in `.keyfold.yml`, then
+`git keyfold sync-recipients`). One keyring edit then covers both the
+GitSecrets and the repository key. See the
+[git-keyfold reference](../reference/git-keyfold.md#key-backends) and
+[ADR-0008](../adr/0008-shared-recipient-list.md).
+
 ### Trust note
 
 **Whoever can edit the keyring decides who can decrypt** what is sealed with

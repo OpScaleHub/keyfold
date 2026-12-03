@@ -263,20 +263,11 @@ jobs:
             > "$RUNNER_TEMP/kind-create.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/kind-create.pid"
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      # Layer cache in the GitHub Actions cache: unchanged go.mod and base
-      # images are reused between runs.
+      # Plain docker build: a GitHub Actions layer cache was tried and was
+      # slower (the source layer changes on every commit, and exporting the
+      # cache cost more than it saved).
       - name: Build the controller image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: Dockerfile
-          tags: keyfold-controller:e2e
-          load: true
-          cache-from: type=gha,scope=e2e
-          cache-to: type=gha,mode=max,scope=e2e
+        run: docker build -t keyfold-controller:e2e -f Dockerfile .
 
       - name: Wait for cluster and load the image
         run: |

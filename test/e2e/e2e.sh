@@ -140,7 +140,8 @@ helm upgrade keyfold ./charts/keyfold -n $NS --reuse-values --set sealUi.enabled
 kubectl -n $NS port-forward svc/keyfold-seal-ui 18080:80 >/dev/null 2>&1 & PF=$!
 sleep 3
 curl -sf -XPOST -H "Content-Type: application/json" localhost:18080/api/seal -d "{\"namespace\":\"$APP\",\"name\":\"ui\",\"data\":{\"K\":\"from-ui\"},\"recipients\":[{\"fingerprint\":\"$CTRL2\",\"role\":\"controller\"},{\"fingerprint\":\"$RECOVERY\",\"role\":\"recovery\"}]}" \
-  | python3 -c "import json,sys;print(json.load(sys.stdin)['yaml'])" > "$D/ui.yaml" || { kill $PF; fail "seal UI request"; }
+  -o "$D/ui.json" || { kill $PF; fail "seal UI request"; }
+python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['yaml'])" "$D/ui.json" > "$D/ui.yaml"
 kill $PF
 kubectl apply -f "$D/ui.yaml" >/dev/null
 wait_reason $APP ui Synced 60

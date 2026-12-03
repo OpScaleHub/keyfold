@@ -2,6 +2,8 @@
 
 Start with **[concepts.md](concepts.md)** — the model, who can do what, and what
 each operation (rewrap, rekey, set, secret rotation) changes, plus the glossary.
+Choosing between tools? **[ecosystem.md](ecosystem.md)** compares Keyfold with
+Sealed Secrets, SOPS, External Secrets Operator, Vault/OpenBao and git-crypt.
 
 ## Get started
 

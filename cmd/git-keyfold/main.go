@@ -419,6 +419,17 @@ func cmdHook(args []string) int {
 		fmt.Fprintln(os.Stderr, "Error: 'hook' requires a hook name")
 		return exitError
 	}
+	// Hooks stay installed across checkouts, so they also run on branches
+	// and commits that predate .keyfold.yml. With no config there is
+	// nothing to encrypt or verify: exit quietly instead of failing every
+	// checkout and pull. A config that exists but is invalid still fails.
+	if root, err := gitutil.RepoRoot(); err == nil {
+		if p, err := config.Path(root); err == nil {
+			if _, err := os.Stat(p); errors.Is(err, os.ErrNotExist) {
+				return exitOK
+			}
+		}
+	}
 	ctx, err := cli.Load()
 	if err != nil {
 		return fail(err)

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- The git hooks exit quietly on branches and commits without `.keyfold.yml`.
+  Before, every checkout and pull there failed with "config: read
+  .keyfold.yml: no such file". An invalid config still fails (#185).
+
 ### Added
 
 - The Helm chart ships a `values.schema.json`. Helm now rejects misspelled

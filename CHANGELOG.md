@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.12.3 — 2026-12-03
+
 ### Fixed
 
 - The git hooks exit quietly on branches and commits without `.keyfold.yml`.

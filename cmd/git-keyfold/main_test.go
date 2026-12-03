@@ -651,7 +651,9 @@ func TestCLISyncRecipientsFromKeyring(t *testing.T) {
 	if _, stderr, code := runBin(t, bin, repo, "init", "--key-backend", "gpg", "--gpg-recipient", human, "secrets/**"); code != 0 {
 		t.Fatalf("init: %q", stderr)
 	}
-	indent := func(s string) string { return "      " + strings.ReplaceAll(strings.TrimSpace(s), "\n", "\n      ") + "\n" }
+	indent := func(s string) string {
+		return "      " + strings.ReplaceAll(strings.TrimSpace(s), "\n", "\n      ") + "\n"
+	}
 	kr := "recipients:\n" +
 		"  - fingerprint: " + human + "\n    role: human\n" +
 		"  - fingerprint: " + recovery + "\n    role: recovery\n    publicKey: |\n" + indent(recoveryPub) +

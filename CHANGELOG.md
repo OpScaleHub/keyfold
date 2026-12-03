@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.12.2 — 2026-12-03
+
 ### Fixed
 
 - `keyfold help`, `-h` and `--help` print usage and exit 0. Before, `help`

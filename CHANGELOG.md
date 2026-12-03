@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.12.4 — 2026-12-03
+
 ### Added
 
 - `git keyfold verify --since <rev>` checks every commit in `<rev>..HEAD`,

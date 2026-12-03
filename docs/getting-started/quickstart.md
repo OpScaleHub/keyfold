@@ -2,7 +2,7 @@
 
 Install the controller, seal a secret to **the cluster, an offline recovery key
 and yourself**, watch it become a `Secret` — then read it back with no cluster
-at all. About ten minutes on any Kubernetes ≥ 1.28 (a local
+at all. About ten minutes on any Kubernetes ≥ 1.34 (a local
 [`kind`](https://kind.sigs.k8s.io/) cluster is fine). New to the model? Read
 [concepts](../concepts.md) first; it's one page.
 
@@ -13,6 +13,20 @@ You need `kubectl`, `helm`, `gpg`, `jq`, and the `keyfold` CLI
 
 The same steps as one runnable script — exercised by CI on every change — are in
 [`examples/kubernetes/demo.sh`](../../examples/kubernetes/).
+
+## In a hurry? Try it in five minutes on kind
+
+Everything below, in one script, on a throwaway local cluster:
+
+```bash
+kind create cluster --name keyfold-try
+go install github.com/OpScaleHub/keyfold/cmd/keyfold@latest   # or download a release binary
+git clone https://github.com/OpScaleHub/keyfold && cd keyfold
+DEMO_CLEANUP=1 ./examples/kubernetes/demo.sh
+kind delete cluster --name keyfold-try
+```
+
+Then read on to see what it did, step by step.
 
 ## 1. Three identities
 

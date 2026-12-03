@@ -1,12 +1,10 @@
 # Governance
 
-Keyfold is maintainer-led. Today that means **one maintainer**
-([MAINTAINERS.md](MAINTAINERS.md)), who makes day-to-day decisions. This
-document describes how the project actually runs, plus the rules that apply
-as soon as there is more than one maintainer. Those rules are written down
-in advance so they don't have to be invented under pressure. Spreading
-maintainership beyond one person and one organisation is an explicit goal
-(#161).
+Keyfold is maintainer-led. Since December 2026 it has **three maintainers**
+([MAINTAINERS.md](MAINTAINERS.md)), one of them independent of OpScale. Most
+contributions so far come from the lead maintainer. This document describes
+how the project actually runs. Growing the maintainer group beyond one
+organisation is an explicit goal (#161).
 
 ## Roles
 
@@ -39,17 +37,15 @@ maintainership beyond one person and one organisation is an explicit goal
   this section exists so the process is defined before it's needed under
   pressure.
 
-## Single-maintainer period
+## Review rule
 
-While there is one maintainer:
-- the maintainer may merge their own pull requests once CI passes;
-- changes to the crypto core or the security model are described in the PR
-  and checked against the threat model;
-- outside review is asked for wherever possible.
+Every change to `main` needs an approving review from a maintainer or
+reviewer other than its author. Until December 2026 the project had a single
+maintainer who merged their own pull requests once CI passed; earlier history
+reflects that.
 
-This is the main governance weakness today, and it is stated here rather than
-hidden. As soon as there are two maintainers, every change to `main` needs an
-approving review from someone other than its author.
+Changes to the crypto core or the security model are described in the PR and
+checked against the threat model.
 
 ## Becoming a reviewer or maintainer
 

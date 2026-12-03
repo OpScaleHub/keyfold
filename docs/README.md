@@ -3,6 +3,7 @@
 Start with **[concepts.md](concepts.md)** — the model, who can do what, and what
 each operation (rewrap, rekey, set, secret rotation) changes, plus the glossary.
 Contributing? **[contributing/architecture-tour.md](contributing/architecture-tour.md)** maps concepts to code.
+Running it for real? **[case-studies/hvo.md](case-studies/hvo.md)** is a production write-up with recovery drills.
 Choosing between tools? **[ecosystem.md](ecosystem.md)** compares Keyfold with
 Sealed Secrets, SOPS, External Secrets Operator, Vault/OpenBao and git-crypt.
 

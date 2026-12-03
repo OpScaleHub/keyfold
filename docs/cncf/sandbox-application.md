@@ -25,7 +25,7 @@ do. Don't submit until there are no ⛔ items and the
 | OpenSSF Best Practices badge | ⛔ | A maintainer registers at <https://www.bestpractices.dev/> and answers the questionnaire |
 | DCO enforcement | ⛔ | A maintainer installs the [DCO GitHub App](https://github.com/apps/dco) and makes it a required check |
 | More than one maintainer | ⛔ | The TOC weighs single-maintainer projects as a sustainability risk. Recruit at least one more, ideally from another organisation. |
-| Adopters | 🟡 | Maintainer-operated usage (HVO) is being written up as a case study (#163). Independent adopters are still needed |
+| Adopters | 🟡 | Maintainer-operated: [HVO case study](../case-studies/hvo.md), with drill evidence. Independent adopters are still needed |
 | Project presentation | 🟡 | A short talk or recorded demo (a CNCF TAG Security session works well) |
 | Artifact Hub listing | 🟡 | Register the OCI chart repository; the chart already has the annotations |
 | Trademark and accounts transfer | 🟡 | Confirm that "keyfold" and the domain can move to the Linux Foundation |

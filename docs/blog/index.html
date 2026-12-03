@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Keyfold blog</title>
+<meta name="description" content="Releases, design notes and security updates from the keyfold project." />
+<meta name="theme-color" content="#10151A" />
+<link rel="canonical" href="https://keyfold.opscale.ir/blog/" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://keyfold.opscale.ir/blog/" />
+<meta property="og:site_name" content="Keyfold" />
+<meta property="og:title" content="Keyfold blog" />
+<meta property="og:description" content="Releases, design notes and security updates from the keyfold project." />
+<meta property="og:image" content="https://keyfold.opscale.ir/assets/og-image.png" />
+<meta property="og:image:alt" content="Keyfold: Audited. Hardened. Signed." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Keyfold blog" />
+<meta name="twitter:description" content="Releases, design notes and security updates from the keyfold project." />
+<meta name="twitter:image" content="https://keyfold.opscale.ir/assets/og-image.png" />
+<meta name="twitter:image:alt" content="Keyfold: Audited. Hardened. Signed." />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png" />
+<link rel="shortcut icon" href="/favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+<link rel="stylesheet" href="/assets/site.css" />
+<link rel="alternate" type="application/atom+xml" title="Keyfold blog" href="/blog/feed.xml" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site">
+  <div class="container nav-row">
+    <a class="wordmark" href="/"><span class="mark">§</span>Keyfold</a>
+    <nav class="links" aria-label="Primary">
+      <a class="hide-narrow" href="/#why">Why</a>
+      <a class="hide-narrow" href="/#how">How it works</a>
+      <a class="hide-narrow" href="/#lifecycle">Clusters &amp; keys</a>
+      <a class="hide-narrow" href="/#security">Security</a>
+      <a href="/#install">Install</a>
+      <a href="/blog/">Blog</a>
+      <a href="https://github.com/OpScaleHub/keyfold" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle color theme">
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<header class="blog-head">
+  <div class="container">
+    <p class="eyebrow">Keyfold blog</p>
+    <h1>Releases, design notes and security updates</h1>
+    <p class="meta"><a href="/blog/feed.xml">Atom feed</a></p>
+  </div>
+</header>
+<div class="container">
+<ul class="post-list">
+  <li>
+    <span class="meta"><time datetime="2026-12-02">2 December 2026</time> · v0.12.1</span><br>
+    <a href="/blog/v0-12-security-hardening.html">Audited, hardened, signed: what changed in keyfold after an independent security audit</a>
+    <p>Every finding fixed across three releases, plus a cosign-signed chart, SLSA provenance and SBOMs, and an Apache-2.0 licence.</p>
+  </li>
+</ul>
+</div>
+</main>
+
+<footer class="site">
+  <div class="container footer-row">
+    <span><span class="footer-mark">§</span> Keyfold</span>
+    <span><a href="https://github.com/OpScaleHub/keyfold" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/OpScaleHub/keyfold/releases" target="_blank" rel="noopener">Releases</a> · <a href="https://github.com/OpScaleHub/keyfold/tree/main/docs" target="_blank" rel="noopener">Docs</a> · <a href="https://github.com/OpScaleHub/keyfold/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var btn = document.getElementById('themeToggle');
+  var stored = localStorage.getItem('theme');
+  if (stored) root.setAttribute('data-theme', stored);
+  btn.addEventListener('click', function(){
+    var current = root.getAttribute('data-theme');
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var isDark = current ? current === 'dark' : prefersDark;
+    var next = isDark ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+  });
+})();
+</script>
+</body>
+</html>

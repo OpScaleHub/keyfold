@@ -1,0 +1,92 @@
+{
+  "comment": "keyfold envelope conformance vectors; see docs/reference/format.md. A conforming sealer reproduces envelope_b64 exactly from the inputs (with the given nonce), and a conforming opener returns plaintext for every vector and fails for every entry in invalid.",
+  "vectors": [
+    {
+      "name": "gitsecret value (v1, xchacha20poly1305)",
+      "cipher": "xchacha20poly1305",
+      "version": 1,
+      "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonce_hex": "404142434445464748494a4b4c4d4e4f5051525354555657",
+      "aad": "team-demo-prod/shop-config/DB_PASSWORD",
+      "plaintext": "hunter2",
+      "envelope_b64": "UkVOQwEReGNoYWNoYTIwcG9seTEzMDVAQUJDREVGR0hJSktMTU5PUFFSU1RVVle8TGsEtZJLQK1Q1xCqn9PgKvj5KiOKDA=="
+    },
+    {
+      "name": "empty value",
+      "cipher": "xchacha20poly1305",
+      "version": 1,
+      "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonce_hex": "404142434445464748494a4b4c4d4e4f5051525354555657",
+      "aad": "ns/name/EMPTY",
+      "plaintext": "",
+      "envelope_b64": "UkVOQwEReGNoYWNoYTIwcG9seTEzMDVAQUJDREVGR0hJSktMTU5PUFFSU1RVVlfeKDTCjjE9uu1ShmWYlsbE"
+    },
+    {
+      "name": "utf-8 and newlines",
+      "cipher": "xchacha20poly1305",
+      "version": 1,
+      "key_hex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+      "nonce_hex": "404142434445464748494a4b4c4d4e4f5051525354555657",
+      "aad": "default/app/config.yaml",
+      "plaintext": "naïve: ✓\nline2\n",
+      "envelope_b64": "UkVOQwEReGNoYWNoYTIwcG9seTEzMDVAQUJDREVGR0hJSktMTU5PUFFSU1RVVlefbbBbLZXOehmO5Nmax/MwAE1fB4m+78KBJVl4V2JAMY+m"
+    },
+    {
+      "name": "aes256gcm (v1)",
+      "cipher": "aes256gcm",
+      "version": 1,
+      "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonce_hex": "606162636465666768696a6b",
+      "aad": "ns/name/K",
+      "plaintext": "value",
+      "envelope_b64": "UkVOQwEJYWVzMjU2Z2NtYGFiY2RlZmdoaWprnLr3IN40T+J3UEUjG58fvg2W0Nfd"
+    },
+    {
+      "name": "whole-file envelope (v2, header authenticated)",
+      "cipher": "xchacha20poly1305",
+      "version": 2,
+      "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonce_hex": "404142434445464748494a4b4c4d4e4f5051525354555657",
+      "aad": "secrets/db.yaml",
+      "plaintext": "password: hunter2\n",
+      "envelope_b64": "UkVOQwIReGNoYWNoYTIwcG9seTEzMDVAQUJDREVGR0hJSktMTU5PUFFSU1RVVlekWHYDp48LcrXU78vB6ADgoLCnSfrF/rnpR7zelomcpcZP"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "value moved to another object",
+      "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "team-demo-prod/other-config/DB_PASSWORD",
+      "envelope_b64": "UkVOQwEReGNoYWNoYTIwcG9seTEzMDVAQUJDREVGR0hJSktMTU5PUFFSU1RVVle8TGsEtZJLQK1Q1xCqn9PgKvj5KiOKDA==",
+      "why": "AAD binds namespace/name/key"
+    },
+    {
+      "name": "value moved to another namespace",
+      "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "team-demo-dev/shop-config/DB_PASSWORD",
+      "envelope_b64": "UkVOQwEReGNoYWNoYTIwcG9seTEzMDVAQUJDREVGR0hJSktMTU5PUFFSU1RVVle8TGsEtZJLQK1Q1xCqn9PgKvj5KiOKDA==",
+      "why": "AAD binds namespace/name/key"
+    },
+    {
+      "name": "wrong key",
+      "key_hex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+      "aad": "team-demo-prod/shop-config/DB_PASSWORD",
+      "envelope_b64": "UkVOQwEReGNoYWNoYTIwcG9seTEzMDVAQUJDREVGR0hJSktMTU5PUFFSU1RVVle8TGsEtZJLQK1Q1xCqn9PgKvj5KiOKDA==",
+      "why": "content key differs"
+    },
+    {
+      "name": "tampered ciphertext",
+      "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "team-demo-prod/shop-config/DB_PASSWORD",
+      "envelope_b64": "UkVOQwEReGNoYWNoYTIwcG9seTEzMDVAQUJDREVGR0hJSktMTU5PUFFSU1RVVle8TGsEtZJLQK1Q1xCqn9PgKvj5KiOKDQ==",
+      "why": "AEAD tag"
+    },
+    {
+      "name": "v2 header rewritten to v1",
+      "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "aad": "secrets/db.yaml",
+      "envelope_b64": "UkVOQwEReGNoYWNoYTIwcG9seTEzMDVAQUJDREVGR0hJSktMTU5PUFFSU1RVVlekWHYDp48LcrXU78vB6ADgoLCnSfrF/rnpR7zelomcpcZP",
+      "why": "v2 authenticates its header"
+    }
+  ]
+}

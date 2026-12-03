@@ -10,4 +10,4 @@ since when and roughly at what scale.
 
 | Organisation | How keyfold is used | Since | Contact |
 |---|---|---|---|
-| _Be the first: open a PR_ | | | |
+| HVO (maintainer-operated, see the [case study](docs/case-studies/hvo.md)) | `GitSecret` controller and admission webhook via Argo CD; `keyfold` CLI with a role keyring (controller, person, offline recovery); git hooks on the GitOps repository. HVO's `hvo seal` produces `GitSecret`s for tenant apps. 1 cluster, 16 `GitSecret`s, 8 namespaces | 2026-11 | [@AliRezaTaleghani](https://github.com/AliRezaTaleghani) |

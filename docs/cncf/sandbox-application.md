@@ -22,7 +22,7 @@ do. Don't submit until there are no ⛔ items and the
 | Contributor onboarding | ✅ | [Code tour](../contributing/architecture-tour.md), a five-minute kind trial, `good first issue` labels, Discussions enabled |
 | Signed releases, provenance, SBOM | ✅ | See [SECURITY.md](../../SECURITY.md#verifying-a-release) |
 | OpenSSF Scorecard | 🟡 | 7.4 on 2026-12-03. Signed-Releases is fixed from the next tag (#167). The remaining low checks (Code-Review, Branch-Protection, Contributors, CII-Best-Practices) depend on the ⛔ items below |
-| OpenSSF Best Practices badge | ⛔ | A maintainer registers at <https://www.bestpractices.dev/> and answers the questionnaire |
+| OpenSSF Best Practices badge | ✅ | [Passing](https://www.bestpractices.dev/projects/17431), 2026-12-03 |
 | DCO enforcement | ⛔ | A maintainer installs the [DCO GitHub App](https://github.com/apps/dco) and makes it a required check |
 | More than one maintainer | ⛔ | The TOC weighs single-maintainer projects as a sustainability risk. Recruit at least one more, ideally from another organisation. |
 | Adopters | 🟡 | Maintainer-operated: [HVO case study](../case-studies/hvo.md), with drill evidence. Independent adopters are still needed |

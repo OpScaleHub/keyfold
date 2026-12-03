@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/OpScaleHub/keyfold/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OpScaleHub/keyfold/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/OpScaleHub/keyfold/badge)](https://scorecard.dev/viewer/?uri=github.com/OpScaleHub/keyfold)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17431/badge)](https://www.bestpractices.dev/projects/17431)
 [![Release](https://img.shields.io/github/v/release/OpScaleHub/keyfold)](https://github.com/OpScaleHub/keyfold/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 

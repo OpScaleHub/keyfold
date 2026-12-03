@@ -9,7 +9,7 @@ not aspirations. Keyfold has **one maintainer** today
 
 | Component | Status |
 |---|---|
-| `GitSecret` API (`keyfold.opscale.ir/v1alpha1`) | **Alpha.** It can change between minor releases. Every change is documented in [UPGRADING.md](UPGRADING.md). |
+| `GitSecret` API (`keyfold.opscalehub.io/v1alpha1`) | **Alpha.** It can change between minor releases. Every change is documented in [UPGRADING.md](UPGRADING.md). |
 | Controller and Helm chart | Pre-1.0. Used in production by the maintainer ([ADOPTERS.md](ADOPTERS.md)); no independent production adopters yet. |
 | CLI, git hooks, `kubectl keyfold` | Pre-1.0. The command surface is stable in practice; flags can still change in a minor release. |
 | Envelope format (v2, XChaCha20-Poly1305) | Stable. The reader keeps accepting older envelope versions; see [ADR-0003](docs/adr/0003-multi-recipient-envelope.md). |

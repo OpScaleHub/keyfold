@@ -17,12 +17,15 @@ do. Don't submit until there are no ⛔ items and the
 | Contributing guide | ✅ | [CONTRIBUTING.md](../../CONTRIBUTING.md), with DCO sign-off |
 | Security policy and self-assessment | ✅ | [SECURITY.md](../../SECURITY.md), [self-assessment](../security/self-assessment.md), [threat model](../security/threat-model.md) |
 | Roadmap | ✅ | [ROADMAP.md](../../ROADMAP.md) |
+| Release, support and compatibility policy | ✅ | [RELEASES.md](../../RELEASES.md); release runbook in [docs/maintainers/releasing.md](../maintainers/releasing.md) |
+| Ecosystem positioning | ✅ | [docs/ecosystem.md](../ecosystem.md) |
+| Contributor onboarding | ✅ | [Code tour](../contributing/architecture-tour.md), a five-minute kind trial, `good first issue` labels, Discussions enabled |
 | Signed releases, provenance, SBOM | ✅ | See [SECURITY.md](../../SECURITY.md#verifying-a-release) |
-| OpenSSF Scorecard | 🟡 | The workflow is in; record the first score and fix what it finds |
+| OpenSSF Scorecard | 🟡 | 7.4 on 2026-12-03. Signed-Releases is fixed from the next tag (#167). The remaining low checks (Code-Review, Branch-Protection, Contributors, CII-Best-Practices) depend on the ⛔ items below |
 | OpenSSF Best Practices badge | ⛔ | A maintainer registers at <https://www.bestpractices.dev/> and answers the questionnaire |
 | DCO enforcement | ⛔ | A maintainer installs the [DCO GitHub App](https://github.com/apps/dco) and makes it a required check |
 | More than one maintainer | ⛔ | The TOC weighs single-maintainer projects as a sustainability risk. Recruit at least one more, ideally from another organisation. |
-| Adopters | 🟡 | [ADOPTERS.md](../../ADOPTERS.md) is empty; ask known users to add themselves |
+| Adopters | 🟡 | Maintainer-operated usage (HVO) is being written up as a case study (#163). Independent adopters are still needed |
 | Project presentation | 🟡 | A short talk or recorded demo (a CNCF TAG Security session works well) |
 | Artifact Hub listing | 🟡 | Register the OCI chart repository; the chart already has the annotations |
 | Trademark and accounts transfer | 🟡 | Confirm that "keyfold" and the domain can move to the Linux Foundation |

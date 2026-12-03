@@ -97,7 +97,7 @@ repository. See [getting started with the Git plugin](docs/getting-started/git-p
 | | |
 |---|---|
 | **Start** | [Concepts](docs/concepts.md) · [Compared with other tools](docs/ecosystem.md) · [Kubernetes quickstart](docs/getting-started/quickstart.md) · [Git plugin](docs/getting-started/git-plugin.md) |
-| **Operate** | [Multi-cluster](docs/architecture/multi-cluster.md) · [Recipient lifecycle](docs/security/recipient-lifecycle.md) · [Disaster recovery](docs/security/disaster-recovery.md) · [Troubleshooting](docs/guides/troubleshooting.md) · [Upgrading](UPGRADING.md) |
+| **Operate** | [Multi-cluster](docs/architecture/multi-cluster.md) · [Recipient lifecycle](docs/security/recipient-lifecycle.md) · [Disaster recovery](docs/security/disaster-recovery.md) · [Troubleshooting](docs/guides/troubleshooting.md) · [Upgrading](UPGRADING.md) · [Release & support policy](RELEASES.md) |
 | **Reference** | [`keyfold` & the controller](docs/reference/keyfold.md) · [`git keyfold`](docs/reference/git-keyfold.md) · [`kubectl keyfold`](docs/reference/kubectl-keyfold.md) · [Helm chart](charts/keyfold/README.md) · [Keyring files](docs/architecture/keyring.md) |
 | **Design** | [Architecture overview](docs/architecture/overview.md) · [Threat model](docs/security/threat-model.md) · [Security self-assessment](docs/security/self-assessment.md) · [Decision records](docs/adr/) · [Design history](docs/security/design-rationale.md) |
 
@@ -117,7 +117,7 @@ is additive-only) and includes the migration from the pre-rename
 ## Contributing
 
 [CONTRIBUTING.md](CONTRIBUTING.md) · [GOVERNANCE.md](GOVERNANCE.md) ·
-[MAINTAINERS.md](MAINTAINERS.md) · [ROADMAP.md](ROADMAP.md) ·
+[MAINTAINERS.md](MAINTAINERS.md) · [ROADMAP.md](ROADMAP.md) · [RELEASES.md](RELEASES.md) ·
 [ADOPTERS.md](ADOPTERS.md) · [Code of Conduct](CODE_OF_CONDUCT.md).
 Using keyfold? Add yourself to [ADOPTERS.md](ADOPTERS.md).
 Website and blog: [keyfold.opscale.ir](https://keyfold.opscale.ir).

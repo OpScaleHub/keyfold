@@ -5,6 +5,7 @@ description: >-
   carried inline in the object into a plain Kubernetes Secret, with no
   repo clone and no network hop in the decrypt path.
 type: application
+kubeVersion: ">=1.34.0-0"
 version: 0.1.0
 appVersion: "0.1.0"
 home: https://keyfold.opscale.ir

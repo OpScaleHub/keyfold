@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- [RELEASES.md](RELEASES.md): the versioning, support and compatibility
+  policy. Kubernetes 1.34 or newer is supported, and the Helm chart now
+  declares `kubeVersion: ">=1.34.0-0"`.
+- Each release now attaches its SLSA provenance as `provenance-*.sigstore.json`
+  bundles, for offline verification (#162).
+
 ## v0.12.1 — 2026-12-02
 
 ### Security

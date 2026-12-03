@@ -24,7 +24,7 @@ do. Don't submit until there are no ⛔ items and the
 | OpenSSF Scorecard | 🟡 | 7.4 on 2026-12-03. Signed-Releases is fixed from the next tag (#167). The remaining low checks (Code-Review, Branch-Protection, Contributors, CII-Best-Practices) depend on the ⛔ items below |
 | OpenSSF Best Practices badge | ✅ | [Passing](https://www.bestpractices.dev/projects/17431), 2026-12-03 |
 | DCO enforcement | ⛔ | A maintainer installs the [DCO GitHub App](https://github.com/apps/dco) and makes it a required check |
-| More than one maintainer | ⛔ | The TOC weighs single-maintainer projects as a sustainability risk. Recruit at least one more, ideally from another organisation. |
+| More than one maintainer | 🟡 | Three maintainers since December 2026, one independent ([MAINTAINERS.md](../../MAINTAINERS.md)). Most contributions still come from the lead maintainer, so active review by the new maintainers needs to show in the history |
 | Adopters | 🟡 | Maintainer-operated: [HVO case study](../case-studies/hvo.md), with drill evidence. Independent adopters are still needed |
 | Project presentation | 🟡 | A short talk or recorded demo (a CNCF TAG Security session works well) |
 | Artifact Hub listing | ✅ | [Listed](https://artifacthub.io/packages/helm/keyfold/keyfold) under the opscalehub organisation, Verified Publisher |

@@ -20,7 +20,8 @@ SPDX SBOM.
 - An [OpenSSF Best Practices](https://www.bestpractices.dev/) badge at the
   "passing" level.
 - DCO sign-off enforced on pull requests.
-- More maintainers, ideally from more than one organisation.
+- More maintainers, ideally from more than one organisation. Three since
+  December 2026, one independent; their review activity should grow.
 - A published list of adopters ([ADOPTERS.md](ADOPTERS.md)).
 
 **Exit:** Scorecard ≥ 7, the Best Practices badge, and at least two active

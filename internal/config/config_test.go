@@ -394,3 +394,25 @@ func TestGlobalPath_LegacyEnvVar(t *testing.T) {
 		t.Fatalf("GlobalPath with only %s set = %q, %v", LegacyGlobalConfigDirEnvVar, p, err)
 	}
 }
+
+// Unknown keys are rejected (ADR-0008, step 1); known ones and an empty
+// file still parse; the repository's own sample config parses.
+func TestParseBytesRejectsUnknownKeys(t *testing.T) {
+	if _, err := ParseBytes([]byte("patterns: [\"secrets/**\"]\nrecipients:\n  keyring: k.yaml\n")); err == nil ||
+		!strings.Contains(err.Error(), "recipients") {
+		t.Fatalf("unknown key accepted or not named: %v", err)
+	}
+	if _, err := ParseBytes([]byte("paterns: [\"secrets/**\"]\n")); err == nil {
+		t.Fatal("misspelled key accepted")
+	}
+	if c, err := ParseBytes(nil); err != nil || c == nil {
+		t.Fatalf("empty config: %v", err)
+	}
+	sample, err := os.ReadFile("../../examples/basic/keyfold.yml.sample")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseBytes(sample); err != nil {
+		t.Fatalf("examples/basic/keyfold.yml.sample: %v", err)
+	}
+}

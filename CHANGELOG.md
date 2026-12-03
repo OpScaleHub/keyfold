@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed
+
+- **`.keyfold.yml` rejects unknown keys** (ADR-0008, step 1). Before, a
+  misspelled key, for example `paterns:`, was silently ignored, and so was
+  a key from a newer keyfold. Either could mean protecting less than the
+  config says. Run `git keyfold status` after upgrading: if it fails with
+  "field … not found", fix or remove that key. This applies to the global
+  config (`~/.config/keyfold/config.yml`) as well.
+
 ## v0.12.4 — 2026-12-03
 
 ### Added

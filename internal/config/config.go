@@ -7,9 +7,12 @@
 package config
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -223,10 +226,17 @@ func Load(repoRoot string) (*Config, error) {
 // pinned verification, which reads the config as committed at a
 // specific git revision rather than off disk — can still go through the
 // same merge/validate path MergeGlobal provides.
+//
+// Unknown keys are an error (ADR-0008): a misspelled key, or one that a
+// newer keyfold understands and this one doesn't, must not be silently
+// ignored, because ignoring it can mean protecting less than the config
+// says.
 func ParseBytes(data []byte) (*Config, error) {
 	var c Config
-	if err := yaml.Unmarshal(data, &c); err != nil {
-		return nil, fmt.Errorf("parse config: %w", err)
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(&c); err != nil && !errors.Is(err, io.EOF) {
+		return nil, fmt.Errorf("parse config: %w (unknown keys are rejected; a newer keyfold may be required)", err)
 	}
 	return &c, nil
 }

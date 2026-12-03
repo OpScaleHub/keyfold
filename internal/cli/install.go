@@ -91,8 +91,13 @@ dir="$(dirname "$0")"
 if [ -x "$dir/%s.local" ]; then
   "$dir/%s.local" "$@" || exit $?
 fi
+if ! command -v %s >/dev/null 2>&1; then
+  echo "keyfold: %s is not installed or not on PATH, so this %s hook cannot check for plaintext secrets." >&2
+  echo "keyfold: install it (https://github.com/OpScaleHub/keyfold/releases) or, to bypass once, set KEYFOLD_SKIP_HOOKS=1." >&2
+  exit 1
+fi
 exec %s hook %s "$@"
-`, hookMarker, binaryName, name, name, binaryName, name)
+`, hookMarker, binaryName, name, name, binaryName, binaryName, name, binaryName, name)
 }
 
 func psHookScript(name string) string {
@@ -104,7 +109,12 @@ if (Test-Path $localHook) {
     & $localHook @args
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
+if (-not (Get-Command %s -ErrorAction SilentlyContinue)) {
+    [Console]::Error.WriteLine("keyfold: %s is not installed or not on PATH, so this %s hook cannot check for plaintext secrets.")
+    [Console]::Error.WriteLine("keyfold: install it (https://github.com/OpScaleHub/keyfold/releases) or, to bypass once, set KEYFOLD_SKIP_HOOKS=1.")
+    exit 1
+}
 & %s hook %s @args
 exit $LASTEXITCODE
-`, hookMarker, binaryName, name, binaryName, name)
+`, hookMarker, binaryName, name, binaryName, binaryName, name, binaryName, name)
 }

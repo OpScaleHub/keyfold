@@ -131,6 +131,11 @@ func (s *stringSlice) Set(v string) error {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
+	// Asking for help is not a usage error: print it to stdout and exit 0.
+	if len(args) == 1 && (args[0] == "help" || args[0] == "-h" || args[0] == "--help" || args[0] == "-help") {
+		fmt.Fprint(stdout, helpText)
+		return exitOK
+	}
 	if len(args) > 0 && args[0] == "seal" {
 		args = args[1:]
 	} else if len(args) > 0 && args[0] == "migrate" {
@@ -151,6 +156,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	fs := flag.NewFlagSet("keyfold", flag.ContinueOnError)
 	fs.SetOutput(stderr)
+	// helpText documents every flag; don't also print flag's raw default dump.
+	fs.Usage = func() {}
 	namespace := fs.String("namespace", "", "namespace for the GitSecret and (by default) its target Secret")
 	name := fs.String("name", "", "name of the GitSecret object")
 	targetName := fs.String("target-name", "", "name of the target Secret (defaults to --name)")
@@ -173,6 +180,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprint(stderr, helpText)
 			return exitUsage
 		}
+		fmt.Fprintln(stderr, "Run 'keyfold help' for usage.")
 		return exitUsage
 	}
 	if *showVersion {

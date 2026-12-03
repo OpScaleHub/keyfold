@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed
+
+- `keyfold help`, `-h` and `--help` print usage and exit 0. Before, `help`
+  failed with "--namespace and --name are required", and `-h` printed Go's
+  raw flag list. An unknown flag now points to `keyfold help` (#175).
+- The git hooks say clearly when `git-keyfold` is not on `PATH`, and how to
+  install it or skip once. They still block the commit or push, as before.
+  Run `git keyfold init` to regenerate existing hooks (#176).
+
 ### Added
 
 - [RELEASES.md](RELEASES.md): the versioning, support and compatibility

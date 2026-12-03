@@ -2,7 +2,7 @@
 
 This page explains how Keyfold is versioned and released, what is supported,
 and what you can expect when something breaks. It describes current practice,
-not aspirations. Keyfold has **one maintainer** today
+not aspirations. Keyfold is a small project with three maintainers
 ([MAINTAINERS.md](MAINTAINERS.md)), so every expectation below is best-effort.
 
 ## Maturity
@@ -96,5 +96,5 @@ Keyfold is a good fit if:
 It is not a runtime secret store: no dynamic secrets, no leasing, no decrypt
 API ([ADR-0005](docs/adr/0005-no-decrypt-endpoint.md)).
 
-Given the alpha API and a single maintainer, pin a version and read
+Given the alpha API and a small maintainer team, pin a version and read
 UPGRADING.md before each minor upgrade.

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- The Helm chart ships a `values.schema.json`. Helm now rejects misspelled
+  keys and invalid values (for example `webhook.failurePolicy: Maybe`)
+  before rendering, and Artifact Hub shows the documented values.
+
 ## v0.12.2 — 2026-12-03
 
 ### Fixed

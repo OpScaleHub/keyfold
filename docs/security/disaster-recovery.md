@@ -209,6 +209,70 @@ the fingerprints (and roles) it is wrapped to, so you know which key to fetch.
 
 ---
 
+## Drills: prove it on a schedule
+
+The guarantees above are tested in CI, but your keys and cluster aren't.
+Run [`examples/drills/recovery.sh`](../../examples/drills/recovery.sh)
+regularly, for example monthly or after every keyring change:
+
+```sh
+KEYRING=clusters/prod/keyring.yaml examples/drills/recovery.sh
+```
+
+It uses one throwaway Secret in a scratch namespace (`keyfold-drill`),
+which it deletes afterwards, and it exits non-zero if any step fails:
+
+1. seals a random canary to your keyring, applies it, and waits for the
+   controller to create the Secret;
+2. **lost cluster (§B):** recovers the value from the manifest offline,
+   with your key alone;
+3. **lost controller key (§C):** generates a throwaway replacement
+   identity, then runs `recipients add` and `recipients remove`. Values are
+   not re-encrypted, and the new key alone decrypts;
+4. **fail closed:** applies the rewrapped object to the cluster that still
+   runs the old controller. It must report `UnsealFailed` and keep the last
+   good Secret;
+5. cleans up.
+
+The same script runs in keyfold's own end-to-end tests on every change, so
+the drill itself stays correct.
+
+### Drilling the offline recovery key
+
+The script uses your everyday key, never the recovery key: that key must
+stay offline. Test the recovery key separately, on its own schedule, for
+example twice a year, on a machine that never connects to the cluster or
+the internet:
+
+1. On a connected machine, seal a canary to the production keyring, and
+   copy only `canary.yaml` and the `keyfold` binary to removable media:
+
+   ```sh
+   keyfold seal --namespace keyfold-drill --name canary --keyring keyring.yaml \
+     --from-literal CANARY="$(head -c 18 /dev/urandom | base64)" > canary.yaml
+   ```
+
+2. On the offline machine, with the recovery key on its hardware token or
+   in its keyring:
+
+   ```sh
+   keyfold unseal -f canary.yaml --key CANARY --show
+   ```
+
+   Compare the value with the one recorded at sealing time, by reading it
+   aloud or comparing the first characters. Don't carry it back on the
+   media.
+
+3. Record the date and result, then destroy the canary. It is
+   throwaway, but don't reuse it.
+
+This proves the recovery key, its passphrase or PIN, and the `keyfold`
+version on the offline machine still work together. If unsealing fails,
+fix it now: the recovery key is the one recipient you only need in a
+disaster.
+
+---
+
 ## One-liner for the README
 
 > Losing the Kubernetes cluster does not mean losing the secrets, as long as the

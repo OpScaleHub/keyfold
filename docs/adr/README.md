@@ -13,6 +13,7 @@ with a new ADR that supersedes it, not an edit.
 | [0005](0005-no-decrypt-endpoint.md) | Nothing in the cluster serves plaintext on request | Accepted |
 | [0006](0006-webhook-self-signed-single-replica.md) | Admission webhook: self-signed, single replica, never decrypts | Accepted |
 | [0007](0007-server-side-sealing-console.md) | The sealing console seals server-side, public keys only | Accepted |
+| [0008](0008-shared-recipient-list.md) | The git plugin can take its recipients from the keyring file | Proposed |
 
 The longer narrative of how the design got here is in
 [design-rationale.md](../security/design-rationale.md).

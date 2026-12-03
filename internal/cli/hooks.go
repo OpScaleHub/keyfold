@@ -340,3 +340,36 @@ func classifyPath(c *config.Config, p string) (k8s, whole bool, allow []string, 
 	whole, err = c.Matches(p)
 	return false, whole, nil, err
 }
+
+// VerifyRange checks every commit in base..head with the same keyless,
+// structural check the pre-push hook uses, so CI can block plaintext
+// anywhere in a pull request's history, not only at its tip, without
+// holding the repository key.
+//
+// The config committed at base decides first, the way the local config
+// does for pre-push: a commit in the range cannot narrow or delete
+// .keyfold.yml to exempt itself. With no config at base (the range adds
+// it), the on-disk config is used.
+func (c *Context) VerifyRange(base, head string) ([]string, error) {
+	trusted := *c
+	cfg, err := configAtRevision(c.RepoRoot, base)
+	switch {
+	case err == nil:
+		trusted.Config = cfg
+	case !gitutil.IsMissingPath(err):
+		return nil, err
+	}
+	revs, err := gitutil.RevList(c.RepoRoot, base, head)
+	if err != nil {
+		return nil, err
+	}
+	var problems []string
+	for _, rev := range revs {
+		found, err := trusted.verifyCommitStructurally(rev)
+		if err != nil {
+			return problems, err
+		}
+		problems = append(problems, found...)
+	}
+	return problems, nil
+}

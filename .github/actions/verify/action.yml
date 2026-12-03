@@ -1,0 +1,84 @@
+# Reusable server-side plaintext check (#177). Usage, in a workflow of the
+# repository that uses keyfold:
+#
+#   - uses: actions/checkout@<sha>
+#     with:
+#       fetch-depth: 0        # the whole range must be present
+#   - uses: OpScaleHub/keyfold/.github/actions/verify@<tag or sha>
+#     with:
+#       version: v0.12.4
+#
+# It needs no repository key and decrypts nothing. See
+# docs/guides/ci-verify.md.
+name: keyfold verify
+description: >-
+  Block plaintext secrets server-side: runs `git keyfold verify --since`
+  over every commit a push, pull request or merge-queue entry adds,
+  using a provenance-verified git-keyfold release binary.
+branding:
+  icon: lock
+  color: blue
+inputs:
+  version:
+    description: keyfold release tag to install, for example v0.12.4.
+    required: true
+  since:
+    description: >-
+      Base revision; every commit in <since>..HEAD is checked. Defaults to
+      the pull request or merge-queue base, or the push's previous tip.
+    required: false
+    default: ""
+  github-token:
+    description: Token used to download the release and verify its attestation.
+    required: false
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - name: Install git-keyfold (checksum and provenance verified)
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: |
+        set -euo pipefail
+        if ! printf '%s' "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$'; then
+          echo "::error::version must look like vX.Y.Z, got '$VERSION'"; exit 1
+        fi
+        case "$RUNNER_OS/$RUNNER_ARCH" in
+          Linux/X64) asset=git-keyfold-linux-amd64 ;;
+          Linux/ARM64) asset=git-keyfold-linux-arm64 ;;
+          macOS/X64) asset=git-keyfold-darwin-amd64 ;;
+          macOS/ARM64) asset=git-keyfold-darwin-arm64 ;;
+          *) echo "::error::unsupported runner $RUNNER_OS/$RUNNER_ARCH"; exit 1 ;;
+        esac
+        dir="$RUNNER_TEMP/keyfold-bin"; mkdir -p "$dir"; cd "$dir"
+        gh release download "$VERSION" --repo OpScaleHub/keyfold \
+          --pattern "$asset" --pattern "$asset.sha256" --clobber
+        sha256sum -c "$asset.sha256" 2>/dev/null || shasum -a 256 -c "$asset.sha256"
+        gh attestation verify "$asset" --repo OpScaleHub/keyfold \
+          --signer-workflow OpScaleHub/keyfold/.github/workflows/release.yml
+        mv "$asset" git-keyfold && chmod +x git-keyfold
+        echo "$dir" >> "$GITHUB_PATH"
+
+    - name: Verify every new commit
+      shell: bash
+      env:
+        SINCE: ${{ inputs.since }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        MQ_BASE: ${{ github.event.merge_group.base_sha }}
+        PUSH_BEFORE: ${{ github.event.before }}
+      run: |
+        set -euo pipefail
+        base="${SINCE:-${PR_BASE:-${MQ_BASE:-${PUSH_BEFORE:-}}}}"
+        if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ]; then
+          # New branch or manual run: check what isn't on the default branch.
+          default=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD || echo origin/main)
+          base=$(git merge-base HEAD "$default")
+        fi
+        if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+          echo "::error::base $base is not in the checkout; use actions/checkout with fetch-depth: 0"
+          exit 1
+        fi
+        echo "Checking $base..HEAD"
+        git-keyfold verify --since "$base"

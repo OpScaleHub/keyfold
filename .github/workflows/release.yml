@@ -22,6 +22,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Create the release if it does not exist
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,7 +40,15 @@ jobs:
           if gh release view "$VERSION" >/dev/null 2>&1; then
             echo "release $VERSION already exists"
           else
-            gh release create "$VERSION" --verify-tag --title "$VERSION" --generate-notes
+            # Notes: the CHANGELOG's "Unreleased" section as of the tag, so
+            # tagging needs no changelog-only PR (docs/maintainers/releasing.md).
+            # Falls back to GitHub's generated notes if the section is empty.
+            awk '/^## Unreleased/{f=1;next} f&&/^## /{exit} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+              gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+            else
+              gh release create "$VERSION" --verify-tag --title "$VERSION" --generate-notes
+            fi
           fi
 
   # Client-side tools only: git-keyfold, kubectl-keyfold, keyfold --

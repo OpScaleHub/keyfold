@@ -1,0 +1,39 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Security issue?** Don't file it here: use [private reporting](https://github.com/OpScaleHub/keyfold/security/advisories/new). Never paste plaintext secrets or private keys into an issue."
+  - type: input
+    id: version
+    attributes:
+      label: keyfold version
+      description: Output of `keyfold --version` and/or the chart version
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options: [keyfold CLI, git-keyfold / hooks, kubectl-keyfold, controller, admission webhook, sealing console, Helm chart, docs]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Commands, a minimal manifest, and redacted logs
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Kubernetes version, gpg version, GitOps tool

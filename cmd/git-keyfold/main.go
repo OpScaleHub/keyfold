@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Command git-keyfold (invoked as `git keyfold <command>`) transparently
 // encrypts pattern-matched files in a git repository. main.go only parses
 // arguments, maps errors to exit codes, and formats output; all behavior

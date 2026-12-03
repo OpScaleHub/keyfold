@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Package config loads and validates the repo-local .keyfold.yml (or the
 // pre-rename .repo-enc.yml), merged
 // with an optional global override file for machine-local defaults (e.g.

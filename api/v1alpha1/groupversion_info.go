@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Package v1alpha1 contains the GitSecret API: the project's Kubernetes
 // integration, with ciphertext carried inline in the object instead of
 // pulled from a cloned repo at request time. See

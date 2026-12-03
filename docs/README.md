@@ -19,6 +19,8 @@ each operation (rewrap, rekey, set, secret rotation) changes, plus the glossary.
 - [Disaster recovery](security/disaster-recovery.md) — runbooks: controller,
   cluster or key lost; key compromised; no cluster at all.
 - [Troubleshooting](guides/troubleshooting.md) — real error messages and fixes.
+- [Security self-assessment](security/self-assessment.md) and [external audit scope](security/audit-scope.md) — for reviewers and the CNCF.
+- [CNCF Sandbox application draft](cncf/sandbox-application.md) — readiness checklist and draft answers.
 - [Upgrading](../UPGRADING.md) — compatibility contract and the migration from
   the pre-rename names.
 

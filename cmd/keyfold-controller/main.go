@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Command keyfold-controller runs a Kubernetes controller for the
 // GitSecret CRD (api/v1alpha1): it decrypts GitSecret objects into plain
 // Secrets using its own GPG private key, imported once at startup into an

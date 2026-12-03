@@ -1,0 +1,12 @@
+# Default reviewers. Security-sensitive paths are listed separately so that
+# GitHub requests a review from the maintainers there even when the default
+# changes; see GOVERNANCE.md for the sign-off rule.
+*                         @AliRezaTaleghani
+
+/crypto/                  @AliRezaTaleghani
+/internal/gpgutil/        @AliRezaTaleghani
+/internal/sealer/         @AliRezaTaleghani
+/internal/webhook/        @AliRezaTaleghani
+/internal/cli/hooks.go    @AliRezaTaleghani
+/internal/cli/verify.go   @AliRezaTaleghani
+/.github/workflows/       @AliRezaTaleghani

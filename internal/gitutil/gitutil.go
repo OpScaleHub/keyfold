@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Package gitutil wraps the small set of `git` subcommands the CLI needs
 // to stage encrypted blobs, inspect committed content, and locate hooks —
 // without touching the working tree file that the user actually sees.

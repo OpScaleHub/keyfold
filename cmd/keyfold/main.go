@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Command keyfold produces a GitSecret manifest (api/v1alpha1)
 // from plaintext values, GPG-wrapped to one or more recipients. See internal/sealer for the
 // underlying cryptography and internal/controller for how the ciphertext

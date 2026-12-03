@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Package metricsauth guards the controller's /metrics endpoint with the
 // apiserver's own authentication and authorization: the caller's bearer
 // token goes to a TokenReview, the resulting user to a

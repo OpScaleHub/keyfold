@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 // Package controller reconciles GitSecret objects (api/v1alpha1) into
 // plain Kubernetes Secrets. All the actual cryptography lives in
 // internal/sealer, kept deliberately free of any controller-runtime/client

@@ -1,5 +1,11 @@
 # Contributing
 
+New here? [docs/contributing/architecture-tour.md](docs/contributing/architecture-tour.md)
+maps the concepts to the packages, and issues labelled
+[`good first issue`](https://github.com/OpScaleHub/keyfold/labels/good%20first%20issue)
+are a good place to start. Questions go to
+[Discussions](https://github.com/OpScaleHub/keyfold/discussions).
+
 ## Development setup
 
 - Go 1.26 or newer (CI and releases build with 1.27).

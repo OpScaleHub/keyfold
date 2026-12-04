@@ -150,8 +150,16 @@ wait_reason $APP ui Synced 60
 step "verified recipients (webhook.recipientKeyring)"
 helm upgrade keyfold ./charts/keyfold -n $NS --reuse-values --set webhook.recipientKeyring=keyfold-keyring --wait --timeout 3m >/dev/null
 kubectl -n $NS rollout status deploy/keyfold --timeout=120s >/dev/null
-kubectl -n $APP annotate gitsecret db e2e/verified=1 --overwrite >/dev/null 2>&1 \
-  && ok "honest object admitted: wrapped keys match spec.recipients" || fail "honest object denied"
+# The new pod serves a fresh self-signed cert and patches its CA into the
+# webhook config only once it holds the leader lease (ADR-0006); until then
+# calls fail TLS. Retry only that, so a real denial still fails at once.
+for _ in $(seq 90); do
+  out=$(kubectl -n $APP annotate gitsecret db e2e/verified="$(date +%s)" --overwrite 2>&1) && break
+  grep -q 'x509\|certificate\|connection refused' <<<"$out" || break
+  sleep 2
+done
+grep -q 'annotated' <<<"$out" \
+  && ok "honest object admitted: wrapped keys match spec.recipients" || fail "honest object denied: $out"
 pyedit "$D/db.yaml" "$D/swapped.yaml" "$OPERATOR" <<'PY'
 import sys,yaml
 d=yaml.safe_load(open(sys.argv[1]))

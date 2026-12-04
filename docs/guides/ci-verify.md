@@ -46,9 +46,9 @@ jobs:
       - uses: actions/checkout@v4          # pin to a commit SHA
         with:
           fetch-depth: 0                   # the whole range must be present
-      - uses: OpScaleHub/keyfold/.github/actions/verify@v0.12.4  # or a commit SHA
+      - uses: OpScaleHub/keyfold/.github/actions/verify@v0.12.8  # or a commit SHA
         with:
-          version: v0.12.4
+          version: v0.12.8
 ```
 
 The action:
@@ -82,7 +82,7 @@ Otherwise the queue waits for a check that never runs.
 Install the binary, check it, and run the same command:
 
 ```sh
-VERSION=v0.12.4
+VERSION=v0.12.8
 ASSET=git-keyfold-linux-amd64
 gh release download "$VERSION" --repo OpScaleHub/keyfold -p "$ASSET" -p "$ASSET.sha256"
 sha256sum -c "$ASSET.sha256"

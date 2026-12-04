@@ -9,6 +9,8 @@
   admission webhook refuse any GitSecret wrapped to a key not on the list
   (required recipients count as allowed). For shared, multi-tenant
   clusters. See docs/architecture/admission-webhook.md.
+- **ADR-0009, multi-tenant clusters**: one controller and key per tenant,
+  confined with `watchNamespaces`, with recipient policy set per namespace.
 
 ## v0.12.7 — 2026-12-03
 

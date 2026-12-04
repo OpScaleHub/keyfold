@@ -73,6 +73,17 @@ spec:
                 fieldRef:
                   fieldPath: metadata.namespace
           {{- end }}
+          {{- if .Values.webhook.enabled }}
+          # Keep serving admission for a few seconds after the pod is told to
+          # stop, while endpoints and kube-proxy drop it: otherwise a
+          # rollout has a moment where the webhook Service routes to a pod
+          # that has already closed its port (connection refused, and with
+          # failurePolicy Fail the write is rejected).
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ .Values.webhook.preStopSeconds }}
+          {{- end }}
           ports:
             - name: metrics
               containerPort: {{ .Values.metrics.port }}

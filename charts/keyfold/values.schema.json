@@ -116,6 +116,11 @@
             "allowedRoles": {"type": "array", "items": {"enum": ["human", "controller", "recovery", "deprecated"]}}
           }
         },
+        "preStopSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+        },
         "failurePolicy": {
           "type": "string",
           "enum": [

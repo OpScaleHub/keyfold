@@ -175,17 +175,28 @@ type Index struct {
 }
 
 // Describe names a fingerprint for messages: "ABCD…12345678 (recovery,
-// Ops Recovery <ops@example.com>)", or the bare fingerprint if unknown.
+// Ops Recovery)", with the user ID's name only (no email), or the bare
+// fingerprint if unknown.
 func (x *Index) Describe(fpr string) string {
 	fpr = strings.ToUpper(fpr)
 	role, ok := x.Role[fpr]
 	if !ok {
 		return fpr
 	}
-	if uid := x.UID[fpr]; uid != "" {
-		return fmt.Sprintf("%s (%s, %s)", fpr, role, uid)
+	if name := uidName(x.UID[fpr]); name != "" {
+		return fmt.Sprintf("%s (%s, %s)", fpr, role, name)
 	}
 	return fmt.Sprintf("%s (%s)", fpr, role)
+}
+
+// uidName is a user ID without its email address and comment: denial
+// messages reach every tenant on a shared cluster, and the platform's
+// staff emails should not.
+func uidName(uid string) string {
+	if i := strings.IndexAny(uid, "<("); i >= 0 {
+		uid = uid[:i]
+	}
+	return strings.TrimSpace(uid)
 }
 
 // KeyIDIndex builds an Index from entries, using each entry's embedded

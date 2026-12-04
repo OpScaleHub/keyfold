@@ -56,9 +56,10 @@ On every `CREATE` / `UPDATE` of a `GitSecret`:
    annotations replace the default; fingerprint annotations (checks 2 and 3)
    apply in addition. A role policy without a recipient keyring is refused.
 
-With check 4 on, denials name each key's role and user ID from the keyring,
-for example `ABCD… (human, Jane Doe <jane@example.com>)`, so a tenant can
-tell which key is meant.
+With check 4 on, denials name each key's role and the name from its user ID,
+for example `ABCD… (human, Jane Doe)`, so a tenant can tell which key is
+meant. The email address and comment are left out: denials reach every
+tenant on a shared cluster.
 
    Turning this on (or changing any webhook setting) is a rollout: for up to
    `webhook.preStopSeconds` the old pod still answers some admission calls

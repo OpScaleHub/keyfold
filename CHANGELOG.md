@@ -11,6 +11,13 @@
   requires leader election, and passes `--webhook-require-persistent-ca` so
   a replica fails to start rather than serve an untrusted certificate.
 
+### Changed
+
+- **Denials no longer show email addresses.** Since v0.12.10 a denial named
+  each key with its full user ID; on a shared cluster that showed platform
+  staff's emails to every tenant whose write was denied. It now gives the
+  role and the name only.
+
 ## v0.12.10 — 2026-12-04
 
 ### Fixed

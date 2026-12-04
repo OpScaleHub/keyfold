@@ -108,6 +108,14 @@
         "recipientKeyring": {
           "type": "string"
         },
+        "defaultPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "requiredRoles": {"type": "array", "items": {"enum": ["human", "controller", "recovery", "deprecated"]}},
+            "allowedRoles": {"type": "array", "items": {"enum": ["human", "controller", "recovery", "deprecated"]}}
+          }
+        },
         "preStopSeconds": {
           "type": "integer",
           "minimum": 1,

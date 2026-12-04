@@ -52,6 +52,11 @@ Option 4.
   policy is advisory. That is the platform's RBAC, not keyfold's.
 - Each tenant keeps a keyring file in its own repository (ADR-0008), so
   the git plugin and GitSecrets use one list per tenant.
+- A platform that creates many namespaces sets the policy once, by role,
+  as the cluster default (`webhook.defaultPolicy`, since v0.12.10) rather
+  than copying fingerprints into every namespace: rotating a key then
+  changes only the keyring. Namespaces can still override it with
+  `required-roles` and `allowed-roles`.
 
 ## Consequences
 

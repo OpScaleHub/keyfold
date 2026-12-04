@@ -18,6 +18,16 @@
 
 ### Added
 
+- **Role-based recipient policy and a cluster default.** Namespace
+  annotations `keyfold.opscalehub.io/required-roles` and `allowed-roles`
+  name roles from the recipient keyring instead of fingerprints, so a key
+  rotation changes the keyring, not every namespace.
+  `webhook.defaultPolicy.requiredRoles` / `allowedRoles` apply to
+  namespaces without their own role annotations. Needs
+  `webhook.recipientKeyring`; refused without it.
+- **Denials name the key.** With a recipient keyring, admission errors give
+  each fingerprint's role and user ID, and a substitution reports both the
+  undeclared wrapped key and the declared key that isn't wrapped.
 - `git keyfold status --check` exits 1 when the repository key has drifted
   from its keyring source, so CI can enforce ADR-0008.
 

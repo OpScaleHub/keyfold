@@ -35,10 +35,10 @@ type RecipientKeyring struct {
 
 	mu    sync.Mutex
 	rv    string
-	index map[string]string // key ID -> primary fingerprint
+	index *keyring.Index
 }
 
-func (k *RecipientKeyring) load(ctx context.Context) (map[string]string, error) {
+func (k *RecipientKeyring) load(ctx context.Context) (*keyring.Index, error) {
 	var cm corev1.ConfigMap
 	if err := k.Reader.Get(ctx, types.NamespacedName{Namespace: k.Namespace, Name: k.Name}, &cm); err != nil {
 		return nil, fmt.Errorf("read recipient keyring ConfigMap %s/%s: %w", k.Namespace, k.Name, err)
@@ -69,26 +69,26 @@ var recipientKeyIDs = gpgutil.RecipientKeyIDs
 
 // verifyWrapped checks that encryptedKey is wrapped to exactly the keys
 // spec.recipients declares, each of which must be in the keyring.
-func (k *RecipientKeyring) verifyWrapped(ctx context.Context, gs *gitsecretv1alpha1.GitSecret) error {
+func (k *RecipientKeyring) verifyWrapped(ctx context.Context, gs *gitsecretv1alpha1.GitSecret) (*keyring.Index, error) {
 	if len(gs.Spec.Recipients) == 0 {
-		return fmt.Errorf("spec.recipients is empty; with recipient verification on, a GitSecret must declare its recipients (re-seal it with a current keyfold)")
+		return nil, fmt.Errorf("spec.recipients is empty; with recipient verification on, a GitSecret must declare its recipients (re-seal it with a current keyfold)")
 	}
 	idx, err := k.load(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	ids, err := recipientKeyIDs([]byte(gs.Spec.EncryptedKey))
 	if err != nil {
-		return fmt.Errorf("read encryptedKey recipients: %w", err)
+		return nil, fmt.Errorf("read encryptedKey recipients: %w", err)
 	}
 	wrapped := map[string]bool{}
 	for _, id := range ids {
 		if id == "0000000000000000" {
-			return fmt.Errorf("encryptedKey has a hidden recipient (--throw-keyids); recipients must be visible to be verified")
+			return nil, fmt.Errorf("encryptedKey has a hidden recipient (--throw-keyids); recipients must be visible to be verified")
 		}
-		fpr, ok := idx[id]
+		fpr, ok := idx.ByKeyID[id]
 		if !ok {
-			return fmt.Errorf("encryptedKey is wrapped to key ID %s, which is not in the recipient keyring", id)
+			return nil, fmt.Errorf("encryptedKey is wrapped to key ID %s, which is not in the recipient keyring", id)
 		}
 		wrapped[fpr] = true
 	}
@@ -109,13 +109,25 @@ func (k *RecipientKeyring) verifyWrapped(ctx context.Context, gs *gitsecretv1alp
 	}
 	sort.Strings(notWrapped)
 	sort.Strings(undeclared)
-	switch {
-	case len(undeclared) > 0:
-		return fmt.Errorf("encryptedKey is wrapped to %s, not listed in spec.recipients", strings.Join(undeclared, ", "))
-	case len(notWrapped) > 0:
-		return fmt.Errorf("spec.recipients lists %s, but encryptedKey is not wrapped to it", strings.Join(notWrapped, ", "))
-	case len(ids) != len(declared):
-		return fmt.Errorf("encryptedKey has %d recipient packets for %d declared recipients", len(ids), len(declared))
+	names := func(fprs []string) string {
+		out := make([]string, len(fprs))
+		for i, f := range fprs {
+			out[i] = idx.Describe(f)
+		}
+		return strings.Join(out, ", ")
 	}
-	return nil
+	var problems []string
+	if len(undeclared) > 0 {
+		problems = append(problems, "encryptedKey is wrapped to "+names(undeclared)+", not listed in spec.recipients")
+	}
+	if len(notWrapped) > 0 {
+		problems = append(problems, "spec.recipients lists "+names(notWrapped)+", which encryptedKey is not wrapped to")
+	}
+	if len(problems) > 0 {
+		return nil, fmt.Errorf("%s", strings.Join(problems, "; "))
+	}
+	if len(ids) != len(declared) {
+		return nil, fmt.Errorf("encryptedKey has %d recipient packets for %d declared recipients", len(ids), len(declared))
+	}
+	return idx, nil
 }

@@ -3,7 +3,7 @@
 # audit exercised by hand, as assertions. Runs examples/kubernetes/demo.sh
 # first (so the example stays executable), then:
 #
-#   recovery drill · public-key discovery · Secret self-heal · admission webhook denials ·
+#   recovery drill · public-key discovery · Secret self-heal · admission webhook denials · verified recipients ·
 #   ciphertext bound to its object · a non-recipient controller keeps the last
 #   Secret · offline recovery key rewraps to a replacement controller via
 #   --keyring · in-cluster sealing UI · authenticated metrics · readiness
@@ -146,6 +146,35 @@ kill $PF
 kubectl apply -f "$D/ui.yaml" >/dev/null
 wait_reason $APP ui Synced 60
 [ "$(secret_val $APP ui K)" = from-ui ] && ok "object sealed by the in-cluster UI reconciles" || fail "UI object value"
+
+step "verified recipients (webhook.recipientKeyring)"
+helm upgrade keyfold ./charts/keyfold -n $NS --reuse-values --set webhook.recipientKeyring=keyfold-keyring --wait --timeout 3m >/dev/null
+kubectl -n $NS rollout status deploy/keyfold --timeout=120s >/dev/null
+# The new pod serves a fresh self-signed cert and patches its CA into the
+# webhook config only once it holds the leader lease (ADR-0006); until then
+# calls fail TLS. Retry only that, so a real denial still fails at once.
+for _ in $(seq 90); do
+  out=$(kubectl -n $APP annotate gitsecret db e2e/verified="$(date +%s)" --overwrite 2>&1) && break
+  grep -q 'x509\|certificate\|connection refused' <<<"$out" || break
+  sleep 2
+done
+grep -q 'annotated' <<<"$out" \
+  && ok "honest object admitted: wrapped keys match spec.recipients" || fail "honest object denied: $out"
+pyedit "$D/db.yaml" "$D/swapped.yaml" "$OPERATOR" <<'PY'
+import sys,yaml
+d=yaml.safe_load(open(sys.argv[1]))
+d['spec']['recipients']=['1'*40 if r.upper()==sys.argv[3].upper() else r for r in d['spec']['recipients']]
+yaml.safe_dump(d,open(sys.argv[2],'w'))
+PY
+out=$(kubectl apply -f "$D/swapped.yaml" 2>&1 || true)
+grep -q 'not listed in spec.recipients' <<<"$out" \
+  && ok "same-count recipient substitution denied (T11)" || fail "substitution admitted: $out"
+kubectl annotate ns $APP keyfold.opscalehub.io/allowed-recipients="$CTRL2,$RECOVERY" --overwrite >/dev/null
+out=$(kubectl -n $APP annotate gitsecret db e2e/allowed=1 --overwrite 2>&1 || true)
+uiok=$(kubectl -n $APP annotate gitsecret ui e2e/allowed=1 --overwrite >/dev/null 2>&1 && echo yes || echo no)
+kubectl annotate ns $APP keyfold.opscalehub.io/allowed-recipients- >/dev/null
+grep -q 'does not allow recipient' <<<"$out" && ok "namespace allowed-recipients denies an unlisted real recipient" || fail "allow list: $out"
+[ "$uiok" = yes ] && ok "object wrapped only to allowed keys admitted" || fail "allowed object denied"
 
 step "authenticated metrics"
 kubectl -n $NS create serviceaccount e2e-scraper --dry-run=client -o yaml | kubectl apply -f - >/dev/null

@@ -166,3 +166,39 @@ func UsePublicKeys(entries []Entry, selected []string) (func(), error) {
 		scratch.Close()
 	}, nil
 }
+
+// KeyIDIndex maps the key ID of every primary key and subkey in entries to
+// its entry's fingerprint, using each entry's embedded publicKey (verified
+// to be exactly that key). Every entry must carry a publicKey: the index
+// is what proves which keys a wrapped blob is really encrypted to. Two
+// entries sharing a key ID are refused, since the mapping would be
+// ambiguous.
+func KeyIDIndex(entries []Entry) (map[string]string, error) {
+	scratch, err := gpgutil.NewScratchPublicKeyring()
+	if err != nil {
+		return nil, err
+	}
+	defer scratch.Close()
+	for _, e := range entries {
+		if strings.TrimSpace(e.PublicKey) == "" {
+			return nil, fmt.Errorf("keyring: %s has no publicKey; every entry needs one to verify recipients", e.Fingerprint)
+		}
+		if err := scratch.ImportFor(e.Fingerprint, []byte(e.PublicKey)); err != nil {
+			return nil, fmt.Errorf("keyring: %w", err)
+		}
+	}
+	byFpr, err := scratch.KeyIDs()
+	if err != nil {
+		return nil, err
+	}
+	idx := map[string]string{}
+	for fpr, ids := range byFpr {
+		for _, id := range ids {
+			if other, dup := idx[id]; dup && other != fpr {
+				return nil, fmt.Errorf("keyring: key ID %s belongs to both %s and %s", id, other, fpr)
+			}
+			idx[id] = fpr
+		}
+	}
+	return idx, nil
+}

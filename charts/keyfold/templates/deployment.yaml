@@ -46,6 +46,9 @@ spec:
             - --enable-webhook
             - --webhook-service={{ include "keyfold.fullname" . }}-webhook
             - --webhook-config-name={{ include "keyfold.fullname" . }}
+            {{- with .Values.webhook.recipientKeyring }}
+            - --webhook-recipient-keyring={{ . }}
+            {{- end }}
             {{- end }}
             {{- if .Values.servePubKey.enabled }}
             - --serve-pubkey-address=:{{ .Values.servePubKey.port }}

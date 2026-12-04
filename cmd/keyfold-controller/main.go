@@ -67,6 +67,7 @@ func run(args []string, environ []string) int {
 	enableWebhook := fs.Bool("enable-webhook", false, "serve the GitSecret validating admission webhook (env ENABLE_WEBHOOK)")
 	webhookService := fs.String("webhook-service", "keyfold-webhook", "name of the Service fronting the webhook, for the self-signed serving cert SAN (env WEBHOOK_SERVICE)")
 	webhookConfigName := fs.String("webhook-config-name", "keyfold", "name of the ValidatingWebhookConfiguration to inject the self-signed CA into (env WEBHOOK_CONFIG_NAME)")
+	webhookKeyring := fs.String("webhook-recipient-keyring", "", "name of a ConfigMap in POD_NAMESPACE whose keyring.yaml lists every allowed recipient with its public key; the webhook then verifies which keys each encryptedKey is really wrapped to (env WEBHOOK_RECIPIENT_KEYRING)")
 	servePubKeyAddr := fs.String("serve-pubkey-address", "", "if set, serve GET /pubkey (this controller's fingerprint + armored public key) on this address, e.g. :8082 (env SERVE_PUBKEY_ADDRESS)")
 	publishConfigMap := fs.String("publish-public-key-configmap", "", "if set, upsert a ConfigMap of this name (in POD_NAMESPACE) with the controller's fingerprint + public key and exit -- run as a one-shot Job (env PUBLISH_PUBLIC_KEY_CONFIGMAP)")
 	showVersion := fs.Bool("version", false, "print version and exit")
@@ -214,7 +215,8 @@ func run(args []string, environ []string) int {
 	}
 
 	if webhookOn {
-		if err := gswebhook.SetupWithManager(mgr); err != nil {
+		kr := firstNonEmpty(*webhookKeyring, env["WEBHOOK_RECIPIENT_KEYRING"])
+		if err := gswebhook.SetupWithManager(mgr, firstNonEmpty(env["POD_NAMESPACE"], env["WEBHOOK_NAMESPACE"]), kr); err != nil {
 			setupLog.Error(err, "unable to set up validating webhook")
 			return exitError
 		}
@@ -223,7 +225,7 @@ func run(args []string, environ []string) int {
 			setupLog.Error(err, "unable to schedule caBundle injection")
 			return exitError
 		}
-		setupLog.Info("validating webhook enabled", "path", gswebhook.WebhookPath)
+		setupLog.Info("validating webhook enabled", "path", gswebhook.WebhookPath, "recipientKeyring", kr)
 	}
 
 	if pubKeyAddr != "" {

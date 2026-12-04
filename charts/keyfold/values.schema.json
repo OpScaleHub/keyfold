@@ -108,6 +108,11 @@
         "recipientKeyring": {
           "type": "string"
         },
+        "preStopSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+        },
         "failurePolicy": {
           "type": "string",
           "enum": [

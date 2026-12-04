@@ -12,6 +12,9 @@
   `<release>-webhook-ca` and each start signs a new serving certificate with
   it. Without access to that Secret the controller falls back to a per-pod
   CA and logs why.
+- **No refused connections during a rollout.** With the webhook on, the pod
+  now waits `webhook.preStopSeconds` (default 5) before stopping, so the
+  webhook Service stops routing to it before its port closes.
 
 ### Added
 

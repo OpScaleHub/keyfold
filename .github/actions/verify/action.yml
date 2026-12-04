@@ -6,7 +6,7 @@
 #       fetch-depth: 0        # the whole range must be present
 #   - uses: OpScaleHub/keyfold/.github/actions/verify@<tag or sha>
 #     with:
-#       version: v0.12.4
+#       version: v0.12.8
 #
 # It needs no repository key and decrypts nothing. See
 # docs/guides/ci-verify.md.

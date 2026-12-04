@@ -15,11 +15,11 @@ SPDX SBOM.
 
 ## Next: project readiness (v0.13)
 
-- OpenSSF Scorecard, CodeQL and weekly fuzzing running on the default branch,
-  with Scorecard findings triaged.
-- An [OpenSSF Best Practices](https://www.bestpractices.dev/) badge at the
+- ✔ OpenSSF Scorecard, CodeQL and weekly fuzzing running on the default
+  branch, with Scorecard findings triaged (Scorecard 8.2).
+- ✔ An [OpenSSF Best Practices](https://www.bestpractices.dev/) badge at the
   "passing" level.
-- DCO sign-off enforced on pull requests.
+- ✔ DCO sign-off enforced on pull requests.
 - More maintainers, ideally from more than one organisation. Three since
   December 2026, one independent; their review activity should grow.
 - A published list of adopters ([ADOPTERS.md](ADOPTERS.md)).
@@ -34,7 +34,13 @@ maintainers.
   in scope, or record why they stay open.
 - Promote `GitSecret` from `v1alpha1` to `v1beta1` with a conversion webhook,
   following the compatibility policy in [UPGRADING.md](UPGRADING.md).
-- Freeze the envelope format and the CLI's machine-readable output.
+- Freeze the envelope format and the CLI's machine-readable output. The
+  format is specified, with conformance vectors, since v0.12.7
+  ([format.md](docs/reference/format.md)).
+- Check each wrapped recipient against the allowed keys' public keys in the
+  admission webhook (threat T11), so namespace recipient policy
+  ([ADR-0009](docs/adr/0009-multi-tenant-clusters.md)) holds against a
+  deliberate key substitution, not only mistakes.
 
 **Exit:** `v1beta1` served and stored; no breaking change to the envelope
 format for two minor releases.

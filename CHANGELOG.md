@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Docs state the limit of namespace recipient policy**: the
+  required/allowed checks read the declared `spec.recipients`, which the
+  webhook only count-checks against the wrapped key (threat T11). The
+  admission-webhook doc and ADR-0009 now say so.
+- Docs audit: self-assessment, README and CI-verify guide brought up to
+  v0.12.8.
+
+## v0.12.8 — 2026-12-04
+
 ### Added
 
 - **Per-namespace allowed recipients**: a Namespace annotated with

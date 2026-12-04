@@ -68,6 +68,8 @@ func run(args []string, environ []string) int {
 	webhookService := fs.String("webhook-service", "keyfold-webhook", "name of the Service fronting the webhook, for the self-signed serving cert SAN (env WEBHOOK_SERVICE)")
 	webhookConfigName := fs.String("webhook-config-name", "keyfold", "name of the ValidatingWebhookConfiguration to inject the self-signed CA into (env WEBHOOK_CONFIG_NAME)")
 	webhookKeyring := fs.String("webhook-recipient-keyring", "", "name of a ConfigMap in POD_NAMESPACE whose keyring.yaml lists every allowed recipient with its public key; the webhook then verifies which keys each encryptedKey is really wrapped to (env WEBHOOK_RECIPIENT_KEYRING)")
+	defaultRequiredRoles := fs.String("webhook-default-required-roles", "", "comma-separated roles every GitSecret must include a recipient of, in namespaces without their own role annotations; needs --webhook-recipient-keyring (env WEBHOOK_DEFAULT_REQUIRED_ROLES)")
+	defaultAllowedRoles := fs.String("webhook-default-allowed-roles", "", "comma-separated roles GitSecret recipients may have, in namespaces without their own role annotations; needs --webhook-recipient-keyring (env WEBHOOK_DEFAULT_ALLOWED_ROLES)")
 	servePubKeyAddr := fs.String("serve-pubkey-address", "", "if set, serve GET /pubkey (this controller's fingerprint + armored public key) on this address, e.g. :8082 (env SERVE_PUBKEY_ADDRESS)")
 	publishConfigMap := fs.String("publish-public-key-configmap", "", "if set, upsert a ConfigMap of this name (in POD_NAMESPACE) with the controller's fingerprint + public key and exit -- run as a one-shot Job (env PUBLISH_PUBLIC_KEY_CONFIGMAP)")
 	showVersion := fs.Bool("version", false, "print version and exit")
@@ -227,7 +229,20 @@ func run(args []string, environ []string) int {
 
 	if webhookOn {
 		kr := firstNonEmpty(*webhookKeyring, env["WEBHOOK_RECIPIENT_KEYRING"])
-		if err := gswebhook.SetupWithManager(mgr, firstNonEmpty(env["POD_NAMESPACE"], env["WEBHOOK_NAMESPACE"]), kr); err != nil {
+		var reqRoles, allowRoles []string
+		if raw := firstNonEmpty(*defaultRequiredRoles, env["WEBHOOK_DEFAULT_REQUIRED_ROLES"]); raw != "" {
+			if reqRoles, err = gswebhook.ParseRoles(raw, "--webhook-default-required-roles"); err != nil {
+				setupLog.Error(err, "invalid default role policy")
+				return exitError
+			}
+		}
+		if raw := firstNonEmpty(*defaultAllowedRoles, env["WEBHOOK_DEFAULT_ALLOWED_ROLES"]); raw != "" {
+			if allowRoles, err = gswebhook.ParseRoles(raw, "--webhook-default-allowed-roles"); err != nil {
+				setupLog.Error(err, "invalid default role policy")
+				return exitError
+			}
+		}
+		if err := gswebhook.SetupWithManager(mgr, firstNonEmpty(env["POD_NAMESPACE"], env["WEBHOOK_NAMESPACE"]), kr, reqRoles, allowRoles); err != nil {
 			setupLog.Error(err, "unable to set up validating webhook")
 			return exitError
 		}
@@ -236,7 +251,7 @@ func run(args []string, environ []string) int {
 			setupLog.Error(err, "unable to schedule caBundle injection")
 			return exitError
 		}
-		setupLog.Info("validating webhook enabled", "path", gswebhook.WebhookPath, "recipientKeyring", kr)
+		setupLog.Info("validating webhook enabled", "path", gswebhook.WebhookPath, "recipientKeyring", kr, "defaultRequiredRoles", reqRoles, "defaultAllowedRoles", allowRoles)
 	}
 
 	if pubKeyAddr != "" {

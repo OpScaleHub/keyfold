@@ -74,6 +74,15 @@ webhook:
   # the required/allowed-recipients namespace policy holds against a
   # deliberate key substitution. Empty: count check only.
   recipientKeyring: ""
+  # Cluster default role policy, for namespaces that set neither
+  # keyfold.opscalehub.io/required-roles nor allowed-roles. Roles come from
+  # the recipient keyring, so this needs recipientKeyring. Empty lists mean
+  # no default. Example for a platform whose tenants never hold keys:
+  #   requiredRoles: [recovery]
+  #   allowedRoles: [controller, recovery]
+  defaultPolicy:
+    requiredRoles: []
+    allowedRoles: []
 
 # Serve GET /pubkey -- this controller's fingerprint on the first line,
 # then its armored public key -- so whoever seals GitSecrets to it can

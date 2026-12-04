@@ -49,6 +49,19 @@ spec:
             {{- with .Values.webhook.recipientKeyring }}
             - --webhook-recipient-keyring={{ . }}
             {{- end }}
+            {{- with .Values.webhook.defaultPolicy }}
+            {{- if or .requiredRoles .allowedRoles }}
+            {{- if not $.Values.webhook.recipientKeyring }}
+            {{- fail "webhook.defaultPolicy needs webhook.recipientKeyring: roles are read from the recipient keyring" }}
+            {{- end }}
+            {{- with .requiredRoles }}
+            - --webhook-default-required-roles={{ join "," . }}
+            {{- end }}
+            {{- with .allowedRoles }}
+            - --webhook-default-allowed-roles={{ join "," . }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
             {{- end }}
             {{- if .Values.servePubKey.enabled }}
             - --serve-pubkey-address=:{{ .Values.servePubKey.port }}

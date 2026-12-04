@@ -167,18 +167,39 @@ func UsePublicKeys(entries []Entry, selected []string) (func(), error) {
 	}, nil
 }
 
-// KeyIDIndex maps the key ID of every primary key and subkey in entries to
-// its entry's fingerprint, using each entry's embedded publicKey (verified
-// to be exactly that key). Every entry must carry a publicKey: the index
-// is what proves which keys a wrapped blob is really encrypted to. Two
-// entries sharing a key ID are refused, since the mapping would be
-// ambiguous.
-func KeyIDIndex(entries []Entry) (map[string]string, error) {
+// Index resolves the key IDs in a wrapped blob to keyring entries.
+type Index struct {
+	ByKeyID map[string]string // key ID (primary or subkey) -> fingerprint
+	Role    map[string]string // fingerprint -> role
+	UID     map[string]string // fingerprint -> first user ID of its public key
+}
+
+// Describe names a fingerprint for messages: "ABCD…12345678 (recovery,
+// Ops Recovery <ops@example.com>)", or the bare fingerprint if unknown.
+func (x *Index) Describe(fpr string) string {
+	fpr = strings.ToUpper(fpr)
+	role, ok := x.Role[fpr]
+	if !ok {
+		return fpr
+	}
+	if uid := x.UID[fpr]; uid != "" {
+		return fmt.Sprintf("%s (%s, %s)", fpr, role, uid)
+	}
+	return fmt.Sprintf("%s (%s)", fpr, role)
+}
+
+// KeyIDIndex builds an Index from entries, using each entry's embedded
+// publicKey (verified to be exactly that key). Every entry must carry a
+// publicKey: the index is what proves which keys a wrapped blob is really
+// encrypted to. Two entries sharing a key ID are refused, since the
+// mapping would be ambiguous.
+func KeyIDIndex(entries []Entry) (*Index, error) {
 	scratch, err := gpgutil.NewScratchPublicKeyring()
 	if err != nil {
 		return nil, err
 	}
 	defer scratch.Close()
+	x := &Index{ByKeyID: map[string]string{}, Role: map[string]string{}, UID: map[string]string{}}
 	for _, e := range entries {
 		if strings.TrimSpace(e.PublicKey) == "" {
 			return nil, fmt.Errorf("keyring: %s has no publicKey; every entry needs one to verify recipients", e.Fingerprint)
@@ -186,19 +207,20 @@ func KeyIDIndex(entries []Entry) (map[string]string, error) {
 		if err := scratch.ImportFor(e.Fingerprint, []byte(e.PublicKey)); err != nil {
 			return nil, fmt.Errorf("keyring: %w", err)
 		}
+		x.Role[e.Fingerprint] = e.Role
 	}
 	byFpr, err := scratch.KeyIDs()
 	if err != nil {
 		return nil, err
 	}
-	idx := map[string]string{}
-	for fpr, ids := range byFpr {
-		for _, id := range ids {
-			if other, dup := idx[id]; dup && other != fpr {
+	for fpr, info := range byFpr {
+		x.UID[fpr] = info.UID
+		for _, id := range info.IDs {
+			if other, dup := x.ByKeyID[id]; dup && other != fpr {
 				return nil, fmt.Errorf("keyring: key ID %s belongs to both %s and %s", id, other, fpr)
 			}
-			idx[id] = fpr
+			x.ByKeyID[id] = fpr
 		}
 	}
-	return idx, nil
+	return x, nil
 }

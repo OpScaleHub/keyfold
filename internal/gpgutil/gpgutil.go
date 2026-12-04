@@ -485,17 +485,23 @@ func RecipientKeyIDs(armored []byte) ([]string, error) {
 	return ids, nil
 }
 
-// KeyIDs maps each primary fingerprint in the scratch keyring to the
-// 16-hex key IDs of its primary key and every subkey, upper-cased.
-func (k *ScratchPublicKeyring) KeyIDs() (map[string][]string, error) {
+// KeyInfo is what KeyIDs reports for one primary key.
+type KeyInfo struct {
+	IDs []string // 16-hex key IDs of the primary key and every subkey
+	UID string   // first user ID, sanitised, for messages
+}
+
+// KeyIDs maps each primary fingerprint in the scratch keyring to its key
+// IDs (primary and every subkey, upper-cased) and first user ID.
+func (k *ScratchPublicKeyring) KeyIDs() (map[string]*KeyInfo, error) {
 	out, err := exec.Command(Binary, "--homedir", k.home, "--batch", "--with-colons", "--list-keys").Output()
 	if err != nil {
 		if _, statErr := os.Stat(k.Keybox()); os.IsNotExist(statErr) {
-			return map[string][]string{}, nil
+			return map[string]*KeyInfo{}, nil
 		}
 		return nil, fmt.Errorf("gpgutil: list scratch keyring: %w", err)
 	}
-	res := map[string][]string{}
+	res := map[string]*KeyInfo{}
 	var primaryID, cur string
 	wantFpr := false
 	for _, line := range strings.Split(string(out), "\n") {
@@ -508,12 +514,16 @@ func (k *ScratchPublicKeyring) KeyIDs() (map[string][]string, error) {
 			primaryID, cur, wantFpr = strings.ToUpper(f[4]), "", true
 		case "sub":
 			if cur != "" {
-				res[cur] = append(res[cur], strings.ToUpper(f[4]))
+				res[cur].IDs = append(res[cur].IDs, strings.ToUpper(f[4]))
+			}
+		case "uid":
+			if cur != "" && res[cur].UID == "" && len(f) > 9 {
+				res[cur].UID = sanitizeUID(f[9])
 			}
 		case "fpr":
 			if wantFpr && len(f) > 9 {
 				cur, wantFpr = strings.ToUpper(f[9]), false
-				res[cur] = append(res[cur], primaryID)
+				res[cur] = &KeyInfo{IDs: []string{primaryID}}
 			}
 		}
 	}

@@ -175,6 +175,13 @@ uiok=$(kubectl -n $APP annotate gitsecret ui e2e/allowed=1 --overwrite >/dev/nul
 kubectl annotate ns $APP keyfold.opscalehub.io/allowed-recipients- >/dev/null
 grep -q 'does not allow recipient' <<<"$out" && ok "namespace allowed-recipients denies an unlisted real recipient" || fail "allow list: $out"
 [ "$uiok" = yes ] && ok "object wrapped only to allowed keys admitted" || fail "allowed object denied"
+kubectl annotate ns $APP keyfold.opscalehub.io/required-roles=recovery keyfold.opscalehub.io/allowed-roles=controller,recovery --overwrite >/dev/null
+out=$(kubectl -n $APP annotate gitsecret db e2e/roles="$(date +%s)" --overwrite 2>&1 || true)
+uiok=$(kubectl -n $APP annotate gitsecret ui e2e/roles="$(date +%s)" --overwrite >/dev/null 2>&1 && echo yes || echo no)
+kubectl annotate ns $APP keyfold.opscalehub.io/required-roles- keyfold.opscalehub.io/allowed-roles- >/dev/null
+grep -q 'allows only recipients with role(s) controller, recovery; not allowed: .*(human' <<<"$out" \
+  && ok "role policy denies a human recipient and names its role" || fail "role policy: $out"
+[ "$uiok" = yes ] && ok "role policy admits controller + recovery" || fail "role policy denied a conforming object"
 
 step "webhook survives a controller restart"
 kubectl -n $NS get secret keyfold-webhook-ca >/dev/null && ok "webhook CA kept in Secret keyfold-webhook-ca" || fail "no CA Secret"

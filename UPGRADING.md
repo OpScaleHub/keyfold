@@ -69,7 +69,10 @@ Nothing is required: every change below is opt-in or transparent. In order:
   so a controller restart no longer rejects GitSecret writes until the new
   CA is injected. The chart adds the RBAC. Helm does not delete that Secret
   on uninstall; delete it by hand if you remove keyfold. `git keyfold status
-  --check` exits 1 on recipient drift.
+  --check` exits 1 on recipient drift. Role-based namespace policy
+  (`required-roles`, `allowed-roles`) and a cluster default
+  (`webhook.defaultPolicy`) are new and opt-in; both need
+  `webhook.recipientKeyring`.
 
 ## Upgrading to v0.12.5: strict `.keyfold.yml`
 

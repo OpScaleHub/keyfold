@@ -44,6 +44,21 @@ On every `CREATE` / `UPDATE` of a `GitSecret`:
 
    Put the ConfigMap where tenants cannot write; it decides which keys are
    trusted for the whole cluster.
+5. **Role policy** (needs check 4). Instead of fingerprints, a Namespace can
+   name roles from the recipient keyring:
+   `keyfold.opscalehub.io/required-roles: recovery` (at least one recipient of
+   each listed role) and `keyfold.opscalehub.io/allowed-roles: controller,recovery`
+   (every recipient's role must be listed). Rotating a key then changes the
+   keyring, not every namespace. A cluster default applies to namespaces that
+   set neither role annotation (`webhook.defaultPolicy.requiredRoles` and
+   `allowedRoles` in the chart), so a platform that creates many namespaces
+   needs no per-namespace annotation at all. A namespace's own role
+   annotations replace the default; fingerprint annotations (checks 2 and 3)
+   apply in addition. A role policy without a recipient keyring is refused.
+
+With check 4 on, denials name each key's role and user ID from the keyring,
+for example `ABCD… (human, Jane Doe <jane@example.com>)`, so a tenant can
+tell which key is meant.
 
 It does **not** decrypt, and it is not on the reconcile path — it only gates
 what gets written to the API. The recipient count is read from the wrapped

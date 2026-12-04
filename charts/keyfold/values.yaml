@@ -58,11 +58,10 @@ healthProbe:
 # no cert-manager needed. Leave failurePolicy at Fail: the whole point is
 # to block non-conforming objects, and admission is not the decrypt path.
 #
-# Requires replicaCount: 1. The serving cert is per-pod and the
-# ValidatingWebhookConfiguration.caBundle holds one CA, so a multi-replica
-# webhook needs a shared cert (cert-manager) that this chart does not wire
-# up yet -- the chart refuses `webhook.enabled` with replicaCount > 1.
-# Reconcile itself is unaffected and recovers on restart.
+# Every replica serves admission: their serving certs are signed by one CA
+# kept in the Secret <release>-webhook-ca, which the leader injects. With
+# replicaCount > 1 a replica that cannot use that Secret refuses to start
+# rather than serve a cert the caBundle does not trust.
 webhook:
   enabled: false
   port: 9443

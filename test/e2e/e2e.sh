@@ -211,4 +211,17 @@ kubectl -n $NS rollout status deploy/keyfold --timeout=120s >/dev/null
 out=$(kubectl -n $APP annotate gitsecret db e2e/restart="$(date +%s)" --overwrite 2>&1) \
   && ok "first write right after the restart admitted (no TLS window)" || fail "write after restart: $out"
 
+step "webhook with two replicas"
+helm upgrade keyfold ./charts/keyfold -n $NS --reuse-values --set replicaCount=2 --wait --timeout 3m >/dev/null
+kubectl -n $NS rollout status deploy/keyfold --timeout=120s >/dev/null
+kubectl -n $NS get pdb keyfold >/dev/null && ok "PodDisruptionBudget created for 2 replicas" || fail "no PDB"
+bad=0
+for i in $(seq 12); do
+  kubectl -n $APP annotate gitsecret db e2e/ha="$i" --overwrite >/dev/null 2>&1 || bad=$((bad+1))
+done
+[ "$bad" = 0 ] && ok "12 writes across 2 webhook replicas all admitted" || fail "$bad of 12 writes rejected with 2 replicas"
+kubectl -n $NS delete pod "$(kubectl -n $NS get pod -l app.kubernetes.io/component=controller -o jsonpath='{.items[0].metadata.name}')" --wait=false >/dev/null
+out=$(kubectl -n $APP annotate gitsecret db e2e/ha=after-delete --overwrite 2>&1) \
+  && ok "write admitted right after deleting one replica" || fail "write after deleting a replica: $out"
+
 printf '\n\033[32mall %d e2e checks passed\033[0m\n' "$pass"

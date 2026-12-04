@@ -170,7 +170,8 @@ revision and the effective target name; conditions report `Synced`,
   `UnsealFailed`. No network calls, no repository access.
 - **Admission webhook** (optional, `webhook.enabled`): rejects objects whose
   `spec.recipients` count disagrees with `encryptedKey`, and enforces a
-  Namespace's `keyfold.opscalehub.io/required-recipients`. It never decrypts.
+  Namespace's `keyfold.opscalehub.io/required-recipients` and
+  `keyfold.opscalehub.io/allowed-recipients`. It never decrypts.
   See [admission-webhook.md](../architecture/admission-webhook.md).
 - **Health.** Ready while the apiserver answers and the cache has synced;
   `/metrics` is HTTPS with TokenReview/SubjectAccessReview by default.

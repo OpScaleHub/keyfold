@@ -113,3 +113,31 @@ func TestValidate_RejectsMalformedRequiredRecipientsAnnotation(t *testing.T) {
 		t.Fatalf("want an error naming the annotation, got %v", err)
 	}
 }
+
+func TestValidate_EnforcesNamespaceAllowedRecipients(t *testing.T) {
+	withStubbedVerify(t, nil)
+	fpOther := strings.Repeat("3", 40)
+	c := fakeClientWithNamespace(t, "tenant-a", map[string]string{
+		AllowedRecipientsAnnotation:  fpHuman,
+		RequiredRecipientsAnnotation: fpRecovery, // implicitly allowed
+	}).Build()
+
+	// An unapproved key is refused, and named.
+	err := validate(context.Background(), c, gitSecret("tenant-a", fpRecovery, fpHuman, fpOther))
+	if err == nil || !strings.Contains(err.Error(), fpOther) || strings.Contains(err.Error(), fpHuman) {
+		t.Fatalf("want rejection naming only the unapproved fpr, got %v", err)
+	}
+	// Allowed plus required, any case -> allowed.
+	if err := validate(context.Background(), c, gitSecret("tenant-a", fpRecovery, strings.ToLower(fpHuman))); err != nil {
+		t.Fatalf("expected allow, got %v", err)
+	}
+}
+
+func TestValidate_RejectsMalformedAllowedRecipientsAnnotation(t *testing.T) {
+	withStubbedVerify(t, nil)
+	c := fakeClientWithNamespace(t, "prod", map[string]string{AllowedRecipientsAnnotation: fpHuman + ",nope"}).Build()
+	err := validate(context.Background(), c, gitSecret("prod", fpHuman))
+	if err == nil || !strings.Contains(err.Error(), AllowedRecipientsAnnotation) {
+		t.Fatalf("want an error naming the annotation, got %v", err)
+	}
+}

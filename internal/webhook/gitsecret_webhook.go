@@ -28,6 +28,14 @@ const WebhookPath = "/validate-keyfold-opscalehub-io-v1alpha1-gitsecret"
 // into every production object.
 const RequiredRecipientsAnnotation = "keyfold.opscalehub.io/required-recipients"
 
+// AllowedRecipientsAnnotation, when set on a Namespace, lists the only GPG
+// fingerprints (comma-separated) a GitSecret in that namespace may be
+// wrapped to. It is the counterpart of RequiredRecipientsAnnotation and is
+// meant for shared clusters: a tenant cannot add a key the platform has
+// not approved, so a secret committed to Git stays readable only by the
+// people and controllers that namespace trusts. Unset means no limit.
+const AllowedRecipientsAnnotation = "keyfold.opscalehub.io/allowed-recipients"
+
 // verifyRecipients is swappable in tests (the real one shells out to gpg).
 var verifyRecipients = sealer.VerifyRecipients
 
@@ -75,21 +83,17 @@ func validate(ctx context.Context, c client.Client, gs *gitsecretv1alpha1.GitSec
 		return fmt.Errorf("spec.recipients does not match encryptedKey: %w", err)
 	}
 
-	// 2. If the namespace declares required recipients, every one must be
-	//    present in spec.recipients.
-	required, err := requiredRecipients(ctx, c, gs.Namespace)
+	// 2. The namespace's recipient policy, if any.
+	policy, err := namespacePolicy(ctx, c, gs.Namespace)
 	if err != nil {
 		return err
-	}
-	if len(required) == 0 {
-		return nil
 	}
 	have := map[string]bool{}
 	for _, r := range gs.Spec.Recipients {
 		have[strings.ToUpper(r)] = true
 	}
 	var missing []string
-	for _, r := range required {
+	for _, r := range policy.required {
 		if !have[strings.ToUpper(r)] {
 			missing = append(missing, r)
 		}
@@ -98,21 +102,66 @@ func validate(ctx context.Context, c client.Client, gs *gitsecretv1alpha1.GitSec
 		return fmt.Errorf("namespace %q requires recipient(s) missing from spec.recipients: %s",
 			gs.Namespace, strings.Join(missing, ", "))
 	}
+	if policy.allowed != nil {
+		var extra []string
+		for _, r := range gs.Spec.Recipients {
+			if !policy.allowed[strings.ToUpper(r)] {
+				extra = append(extra, r)
+			}
+		}
+		if len(extra) > 0 {
+			return fmt.Errorf("namespace %q does not allow recipient(s) %s (see the %s annotation on the namespace)",
+				gs.Namespace, strings.Join(extra, ", "), AllowedRecipientsAnnotation)
+		}
+	}
 	return nil
 }
 
-func requiredRecipients(ctx context.Context, c client.Client, namespace string) ([]string, error) {
+// recipientPolicy is a namespace's recipient rules. allowed is nil when the
+// namespace sets no allow list.
+type recipientPolicy struct {
+	required []string
+	allowed  map[string]bool
+}
+
+func namespacePolicy(ctx context.Context, c client.Client, namespace string) (recipientPolicy, error) {
+	var p recipientPolicy
 	if c == nil {
-		return nil, nil
+		return p, nil
 	}
 	var ns corev1.Namespace
 	if err := c.Get(ctx, types.NamespacedName{Name: namespace}, &ns); err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, nil
+			return p, nil
 		}
-		return nil, fmt.Errorf("look up namespace %q: %w", namespace, err)
+		return p, fmt.Errorf("look up namespace %q: %w", namespace, err)
 	}
-	raw := strings.TrimSpace(gitsecretv1alpha1.Annotation(ns.Annotations, RequiredRecipientsAnnotation))
+	var err error
+	if p.required, err = fingerprintList(ns, RequiredRecipientsAnnotation); err != nil {
+		return p, err
+	}
+	allowed, err := fingerprintList(ns, AllowedRecipientsAnnotation)
+	if err != nil {
+		return p, err
+	}
+	if allowed != nil {
+		p.allowed = map[string]bool{}
+		for _, f := range allowed {
+			p.allowed[strings.ToUpper(f)] = true
+		}
+		// A required recipient is allowed by definition; listing it twice
+		// is not something an operator should have to remember.
+		for _, f := range p.required {
+			p.allowed[strings.ToUpper(f)] = true
+		}
+	}
+	return p, nil
+}
+
+// fingerprintList parses a comma-separated fingerprint annotation. It
+// returns nil when the annotation is absent or empty.
+func fingerprintList(ns corev1.Namespace, key string) ([]string, error) {
+	raw := strings.TrimSpace(gitsecretv1alpha1.Annotation(ns.Annotations, key))
 	if raw == "" {
 		return nil, nil
 	}
@@ -120,7 +169,7 @@ func requiredRecipients(ctx context.Context, c client.Client, namespace string) 
 	for _, f := range strings.Split(raw, ",") {
 		if f = strings.TrimSpace(f); f != "" {
 			if !gpgutil.ValidFingerprint(f) {
-				return nil, fmt.Errorf("namespace %q annotation %s has an invalid entry %q (want a full 40/64-hex GPG fingerprint) -- fix the annotation", namespace, RequiredRecipientsAnnotation, f)
+				return nil, fmt.Errorf("namespace %q annotation %s has an invalid entry %q (want a full 40/64-hex GPG fingerprint) -- fix the annotation", ns.Name, key, f)
 			}
 			out = append(out, f)
 		}

@@ -16,6 +16,13 @@ On every `CREATE` / `UPDATE` of a `GitSecret`:
    `keyfold.opscalehub.io/required-recipients: "<fpr>,<fpr>"`, every listed
    fingerprint must be present in `spec.recipients` — e.g. to force an offline
    recovery key into every `GitSecret` in `prod`.
+3. **Per-namespace allowed recipients.** If the Namespace carries
+   `keyfold.opscalehub.io/allowed-recipients: "<fpr>,<fpr>"`, every fingerprint
+   in `spec.recipients` must be on that list (required recipients count as
+   allowed). On a shared cluster this stops a tenant from wrapping a secret to
+   a key the platform has not approved, so what is committed to Git stays
+   readable only by the people and controllers that namespace trusts. Combine
+   it with RBAC that keeps tenants from editing their own Namespace object.
 
 It does **not** decrypt, and it is not on the reconcile path — it only gates
 what gets written to the API. The recipient count is read from the wrapped

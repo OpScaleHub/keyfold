@@ -1,0 +1,15 @@
+{{- if gt (int .Values.replicaCount) 1 }}
+# With more than one replica, keep one serving through voluntary
+# disruptions (node drains), so admission and reconcile stay available.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "keyfold.fullname" . }}
+  labels:
+    {{- include "keyfold.labels" . | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      {{- include "keyfold.controllerSelectorLabels" . | nindent 6 }}
+{{- end }}

@@ -15,8 +15,9 @@ present. Webhooks usually pull in cert-manager, and run on every write.
   v0.12.10 the CA is kept in a Secret in the controller's namespace and each
   start signs a new serving certificate with it, so a restart does not break
   admission (a per-pod CA did, until the new leader injected it).
-- Consequently the webhook requires **one replica**; the chart refuses
-  `webhook.enabled` with `replicaCount > 1`.
+- Consequently the webhook required **one replica**; the chart refused
+  `webhook.enabled` with `replicaCount > 1`. (Lifted in v0.12.11, see
+  Consequences.)
 - The webhook reads only packet headers (`gpg --list-only --list-packets`): no
   private-key operation on the admission path, same result whether or not the
   object is wrapped to this cluster.
@@ -27,6 +28,8 @@ present. Webhooks usually pull in cert-manager, and run on every write.
 - One less dependency; a brief window after install where writes are rejected
   until the CA is injected (the safe direction).
 - Multi-replica webhook HA needed a shared certificate. The persisted CA is
-  one: every replica's serving cert now chains to the published CA. Lifting
-  the chart's one-replica rule is a separate change, not made yet.
+  one: every replica's serving cert chains to the published CA, and since
+  v0.12.11 the chart allows `replicaCount > 1` with the webhook (with a
+  PodDisruptionBudget and a strict no-fallback flag). This supersedes the
+  one-replica part of the decision above.
 - The recipient check is a count, not per-fingerprint authentication.

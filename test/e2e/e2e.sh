@@ -183,7 +183,12 @@ TOKEN=$(kubectl -n $NS create token e2e-scraper)
 kubectl -n $NS port-forward svc/keyfold-metrics 18443:8443 >/dev/null 2>&1 & PF=$!
 sleep 3
 anon=$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:18443/metrics)
-authd=$(curl -sk -H "Authorization: Bearer $TOKEN" https://localhost:18443/metrics | grep -c '^controller_runtime_reconcile_total' || true)
+# Reconcile metrics appear once this pod holds the leader lease and has
+# reconciled; after an upgrade that can take the lease duration.
+for _ in $(seq 60); do
+  authd=$(curl -sk -H "Authorization: Bearer $TOKEN" https://localhost:18443/metrics | grep -c '^controller_runtime_reconcile_total' || true)
+  [ "$authd" -gt 0 ] && break; sleep 2
+done
 kill $PF
 [ "$anon" = 401 ] && ok "metrics without a token: 401" || fail "anonymous metrics: $anon"
 [ "$authd" -gt 0 ] && ok "metrics with a metrics-reader token: served" || fail "authorised scrape returned no metrics"

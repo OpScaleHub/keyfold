@@ -1,4 +1,4 @@
-# ADR-0009 — Multi-tenant clusters: one controller and key per tenant, policy by namespace
+# ADR-0009 — Multi-tenant clusters: one shared controller, policy by namespace
 
 - Status: **Accepted** (2026-12-04). The allow list ships with #198; the
   rest is a supported deployment pattern, not new code.
@@ -6,52 +6,59 @@
 ## Context
 
 Platforms that host many teams on one cluster (internal developer
-platforms, SaaS control planes) want each team's secrets readable only by
-that team, by the platform's recovery key and by a controller that serves
-only that team. A single keyfold controller has one private key and
-decrypts every GitSecret it watches, so with one controller:
+platforms, SaaS control planes) want each team's secrets to stay that
+team's. A keyfold controller has one private key and decrypts every
+GitSecret it watches. The question is what keeps tenants apart.
 
-- anyone who can create a GitSecret in any namespace can seal to the shared
-  controller key, and
-- a compromise of that one key exposes every tenant's secrets from Git
-  history.
+Two protections already exist:
 
-We considered three directions:
+- **Values are bound to where they live.** Each GitSecret value's AAD is
+  `<namespace>/<name>/<key>` (see the [format spec](../reference/format.md)).
+  A tenant who copies another tenant's GitSecret from Git into their own
+  namespace gets an authentication failure, not a Secret.
+- **The controller never serves plaintext on request** (ADR-0005). It only
+  writes a Secret into the GitSecret's own namespace.
 
-1. **One controller holding many keys**, picking a key per namespace.
-   One process still holds every tenant's key, so isolation is no better
-   than today, and key routing becomes new security-sensitive code.
-2. **Tenant keyrings discovered from the cluster** (a CRD or ConfigMap per
-   namespace that the sealer reads). Convenient, but it makes the sealer
-   trust cluster state that tenants may be able to write, and it adds an
-   API before anyone has asked for it.
-3. **One controller per tenant**, each with its own key, confined with
-   `watchNamespaces`, plus namespace policy at admission. Everything it
-   needs already exists.
+What was missing is control over who a tenant may seal *to*. A tenant
+could wrap a secret to an outside key, which then reads it from Git
+forever.
+
+We considered:
+
+1. **One controller per tenant**, each with its own key. Limits a key
+   compromise to one tenant, but costs a pod per tenant: wasteful on a
+   platform with many tenants, and most of its isolation is already
+   provided by the AAD binding above.
+2. **One controller holding a key per tenant.** The process still holds
+   every key, so a compromise of the controller is still total; the gain
+   is small for new key-routing code.
+3. **Keyrings discovered from the cluster.** Makes the sealer trust
+   cluster state tenants may be able to write; an API nobody has asked for
+   yet.
+4. **One shared controller, with recipient policy per namespace.**
 
 ## Decision
 
-Option 3.
+Option 4.
 
-- Each tenant gets its own controller release (the Helm chart installed
-  once per tenant), with its own private key and `watchNamespaces` set to
-  that tenant's namespaces. The chart then grants only namespaced RBAC.
+- One keyfold controller (the default install) serves every tenant, with
+  the admission webhook enabled.
 - The platform annotates each tenant namespace with
   `keyfold.opscalehub.io/required-recipients` (the recovery key) and
-  `keyfold.opscalehub.io/allowed-recipients` (the tenant's controller and
-  humans). The admission webhook refuses anything else.
+  `keyfold.opscalehub.io/allowed-recipients` (the controller key and that
+  tenant's people). The webhook refuses anything else.
 - Tenants must not be able to edit their own Namespace objects, or the
   policy is advisory. That is the platform's RBAC, not keyfold's.
 - Each tenant keeps a keyring file in its own repository (ADR-0008), so
   the git plugin and GitSecrets use one list per tenant.
 
-A webhook is cluster-scoped, so one release (the platform's) should run
-it with `webhook.enabled: true`; tenant releases leave it off.
-
 ## Consequences
 
-- A compromised tenant controller key exposes that tenant only.
-- More controller pods: one per tenant. Each is small and idle when
-  nothing changes, but a platform with thousands of tenants will feel it.
-- Options 1 and 2 stay open. If adopters show that per-tenant pods are too
-  costly, or that hand-kept keyrings drift, we revisit with that evidence.
+- No extra pods per tenant.
+- The controller key is shared: if it leaks, every tenant's secrets in Git
+  are exposed, as on a single-tenant cluster today. Protect it the same way
+  (disaster-recovery and rotation docs) and rotate with `rekey`.
+- A platform that needs per-tenant keys anyway can still install the chart
+  more than once with `watchNamespaces`; this ADR does not recommend it.
+- Options 2 and 3 stay open if adopters bring evidence that the shared key
+  is not enough.

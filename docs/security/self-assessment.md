@@ -12,7 +12,7 @@ It summarises; the detail lives in the [threat model](threat-model.md), the
 | **Languages** | Go |
 | **SBOM** | SPDX, attached to every GitHub release (`keyfold-sbom.spdx.json`); images also carry an SBOM attestation |
 | **Security docs** | [SECURITY.md](../../SECURITY.md), [threat model](threat-model.md), [design rationale](design-rationale.md), [recipient lifecycle](recipient-lifecycle.md), [disaster recovery](disaster-recovery.md) |
-| **Last reviewed** | 2026-12-02 (v0.12.1) |
+| **Last reviewed** | 2026-12-04 (v0.12.8) |
 
 ## Overview
 
@@ -99,7 +99,8 @@ next external review.
 
 | Security-relevant (strengthens the posture) | Where |
 |---|---|
-| Admission webhook limits and namespace recipient policy | `internal/webhook` |
+| Admission webhook limits and namespace recipient policy (required and allowed sets, on declared fingerprints) | `internal/webhook` |
+| Format spec with conformance vectors, checked by the project's own tests | `docs/reference/format.md`, `spec/vectors`, `crypto/vectors_test.go` |
 | Recipient roles (`controller`, `recovery`) and the recovery-key invariant | `api/v1alpha1/recipientroles.go` |
 | Strict YAML parsing (one document, no duplicate keys or aliases, size caps) | `cmd/keyfold/strictyaml.go` |
 | Sealing console Host/Origin checks and CSP | `cmd/keyfold/ui.go` |

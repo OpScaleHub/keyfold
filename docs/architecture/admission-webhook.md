@@ -24,6 +24,14 @@ On every `CREATE` / `UPDATE` of a `GitSecret`:
    readable only by the people and controllers that namespace trusts. Combine
    it with RBAC that keeps tenants from editing their own Namespace object.
 
+   **Limit:** both namespace checks read the *declared* fingerprints in
+   `spec.recipients`. The webhook checks only that their count matches the
+   wrapped key, not which keys it is wrapped to (threat T11). Someone who
+   seals to an unapproved key and lists approved fingerprints of the same
+   count passes. The checks stop mistakes and make a substitution visible as
+   a mismatch between the diff and the keyring; they are not a cryptographic
+   guarantee. Review `GitSecret` changes as you would any other.
+
 It does **not** decrypt, and it is not on the reconcile path — it only gates
 what gets written to the API. The recipient count is read from the wrapped
 key's packet headers (`gpg --list-only --list-packets`): no private-key

@@ -25,7 +25,7 @@ from source needs Go 1.26+ and `git`; `gpg` is needed for the `gpg` backend.
 | Command | Effect |
 |---|---|
 | `init [pattern...]` | Bootstrap: write `.keyfold.yml` (idempotent), generate a key if missing, install hooks. |
-| `status` | Show which config-matched files are plaintext vs encrypted in the working tree right now. |
+| `status` | Show which config-matched files are plaintext vs encrypted in the working tree right now, and recipient drift when `.keyfold.yml` has `recipients:`. `--check` exits 1 on drift, for CI. |
 | `lock` | Encrypt every config-matched file in place — end of session. |
 | `unlock` | Decrypt every config-matched file in place — start of session. Marks each file `skip-worktree` so `git status` stays quiet while you view them (see below). |
 | `encrypt <path...>` | Encrypt specific files in place. |

@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Admission no longer fails after every controller restart.** The webhook
+  CA was generated per pod, and the new pod served a certificate the
+  published `caBundle` did not trust until it won the leader lease, so
+  every GitSecret write in the cluster was rejected for about 30 seconds on
+  each restart, eviction or upgrade. The CA is now kept in the Secret
+  `<release>-webhook-ca` and each start signs a new serving certificate with
+  it. Without access to that Secret the controller falls back to a per-pod
+  CA and logs why.
+- **No refused connections during a rollout.** With the webhook on, the pod
+  now waits `webhook.preStopSeconds` (default 5) before stopping, so the
+  webhook Service stops routing to it before its port closes.
+
+### Added
+
+- `git keyfold status --check` exits 1 when the repository key has drifted
+  from its keyring source, so CI can enforce ADR-0008.
+
+### Docs
+
+- UPGRADING covers v0.12.6 to v0.12.10.
+- A kustomize example for the recipient keyring ConfigMap, avoiding the
+  load-restrictor and namespace-rename traps.
+- Chart README: `helm template` needs `--kube-version`.
+- `sync-recipients` names `.keyfold.yml` in its "commit" hint.
+
 ### Tests
 
 - End-to-end: verified recipients on a real cluster. With

@@ -3,7 +3,7 @@
 # audit exercised by hand, as assertions. Runs examples/kubernetes/demo.sh
 # first (so the example stays executable), then:
 #
-#   recovery drill · public-key discovery · Secret self-heal · admission webhook denials · verified recipients ·
+#   recovery drill · public-key discovery · Secret self-heal · admission webhook denials · verified recipients · webhook restart ·
 #   ciphertext bound to its object · a non-recipient controller keeps the last
 #   Secret · offline recovery key rewraps to a replacement controller via
 #   --keyring · in-cluster sealing UI · authenticated metrics · readiness
@@ -148,8 +148,12 @@ wait_reason $APP ui Synced 60
 [ "$(secret_val $APP ui K)" = from-ui ] && ok "object sealed by the in-cluster UI reconciles" || fail "UI object value"
 
 step "verified recipients (webhook.recipientKeyring)"
+old=$(kubectl -n $NS get pod -l app.kubernetes.io/component=controller -o name)
 helm upgrade keyfold ./charts/keyfold -n $NS --reuse-values --set webhook.recipientKeyring=keyfold-keyring --wait --timeout 3m >/dev/null
 kubectl -n $NS rollout status deploy/keyfold --timeout=120s >/dev/null
+# The old pod keeps serving admission for webhook.preStopSeconds while it
+# drains, without the new setting; wait until it is gone.
+kubectl -n $NS wait --for=delete $old --timeout=90s >/dev/null 2>&1 || true
 # The new pod serves a fresh self-signed cert and patches its CA into the
 # webhook config only once it holds the leader lease (ADR-0006); until then
 # calls fail TLS. Retry only that, so a real denial still fails at once.
@@ -183,9 +187,21 @@ TOKEN=$(kubectl -n $NS create token e2e-scraper)
 kubectl -n $NS port-forward svc/keyfold-metrics 18443:8443 >/dev/null 2>&1 & PF=$!
 sleep 3
 anon=$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:18443/metrics)
-authd=$(curl -sk -H "Authorization: Bearer $TOKEN" https://localhost:18443/metrics | grep -c '^controller_runtime_reconcile_total' || true)
+# Reconcile metrics appear once this pod holds the leader lease and has
+# reconciled; after an upgrade that can take the lease duration.
+for _ in $(seq 60); do
+  authd=$(curl -sk -H "Authorization: Bearer $TOKEN" https://localhost:18443/metrics | grep -c '^controller_runtime_reconcile_total' || true)
+  [ "$authd" -gt 0 ] && break; sleep 2
+done
 kill $PF
 [ "$anon" = 401 ] && ok "metrics without a token: 401" || fail "anonymous metrics: $anon"
 [ "$authd" -gt 0 ] && ok "metrics with a metrics-reader token: served" || fail "authorised scrape returned no metrics"
+
+step "webhook survives a controller restart"
+kubectl -n $NS get secret keyfold-webhook-ca >/dev/null && ok "webhook CA kept in Secret keyfold-webhook-ca" || fail "no CA Secret"
+kubectl -n $NS rollout restart deploy/keyfold >/dev/null
+kubectl -n $NS rollout status deploy/keyfold --timeout=120s >/dev/null
+out=$(kubectl -n $APP annotate gitsecret db e2e/restart="$(date +%s)" --overwrite 2>&1) \
+  && ok "first write right after the restart admitted (no TLS window)" || fail "write after restart: $out"
 
 printf '\n\033[32mall %d e2e checks passed\033[0m\n' "$pass"

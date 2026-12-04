@@ -47,6 +47,8 @@ Commands:
   status               Show which config-matched files are currently
                        plaintext vs encrypted in the working tree (and,
                        for the gpg backend, who currently has access).
+                       With --check, exit 1 if the key has drifted from
+                       its keyring source (for CI).
   lock                 Encrypt every config-matched file in place
                        (end of session).
   unlock               Decrypt every config-matched file in place
@@ -104,7 +106,7 @@ func run(args []string) int {
 	case "init":
 		return cmdInit(args[1:])
 	case "status":
-		return cmdStatus()
+		return cmdStatus(args[1:])
 	case "lock":
 		return cmdLockUnlock("Encrypted", (*cli.Context).Lock)
 	case "unlock":
@@ -315,7 +317,19 @@ func cmdRemoveUser(args []string) int {
 	return exitOK
 }
 
-func cmdStatus() int {
+// cmdStatus prints the files' states and, with a keyring source, recipient
+// drift. --check makes drift (and only drift) exit 1, so CI can enforce
+// that the repository key follows the keyring.
+func cmdStatus(args []string) int {
+	check := false
+	for _, a := range args {
+		switch a {
+		case "--check":
+			check = true
+		default:
+			return fail(fmt.Errorf("status: unknown argument %q (usage: git keyfold status [--check])", a))
+		}
+	}
 	ctx, err := cli.Load()
 	if err != nil {
 		return fail(err)
@@ -354,6 +368,9 @@ func cmdStatus() int {
 				for _, r := range drift.Remove {
 					fmt.Printf("  - %s\n", r)
 				}
+				if check {
+					return exitError
+				}
 			}
 		}
 	}
@@ -379,7 +396,7 @@ func cmdSyncRecipients() int {
 	for _, r := range d.Remove {
 		fmt.Printf("  - %s\n", r)
 	}
-	fmt.Printf("Rewrapped the key to %d recipient(s) from %s. Commit %s and the key file.\n", len(d.Selected), d.Keyring, ctx.Config.KeySource)
+	fmt.Printf("Rewrapped the key to %d recipient(s) from %s. Commit %s and %s.\n", len(d.Selected), d.Keyring, ctx.Config.KeySource, config.FileName)
 	if len(d.Remove) > 0 {
 		fmt.Println("Removed recipients may have kept the old key: run `git keyfold rotate-keys` if that matters (rewrap is not revocation).")
 	}

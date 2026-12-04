@@ -49,6 +49,28 @@ served.
 3. If you changed `webhook.enabled`, note it requires `replicaCount: 1` (see
    [docs/architecture/admission-webhook.md](docs/architecture/admission-webhook.md)).
 
+## Upgrading to v0.12.6 – v0.12.10
+
+Nothing is required: every change below is opt-in or transparent. In order:
+
+- **v0.12.6**: `.keyfold.yml` may take its recipients from a keyring file
+  (`recipients: {keyring, roles}`, ADR-0008). Existing `gpg_recipients`
+  keep working. To switch, add `recipients:`, run `git keyfold status`, then
+  `git keyfold sync-recipients` if it shows drift.
+- **v0.12.7**: the data format is specified, with conformance vectors
+  (`docs/reference/format.md`, `spec/vectors/`). No behaviour change.
+- **v0.12.8**: the Namespace annotation `keyfold.opscalehub.io/allowed-recipients`
+  (ADR-0009). Unset means no limit.
+- **v0.12.9**: `webhook.recipientKeyring` verifies which keys each
+  `encryptedKey` is wrapped to. Off by default. When you turn it on, objects
+  without `spec.recipients` (sealed by keyfold before v0.8) are refused:
+  re-seal them first.
+- **v0.12.10**: the webhook keeps its CA in the Secret `<release>-webhook-ca`,
+  so a controller restart no longer rejects GitSecret writes until the new
+  CA is injected. The chart adds the RBAC. Helm does not delete that Secret
+  on uninstall; delete it by hand if you remove keyfold. `git keyfold status
+  --check` exits 1 on recipient drift.
+
 ## Upgrading to v0.12.5: strict `.keyfold.yml`
 
 `.keyfold.yml` and the global config now reject unknown keys, which were

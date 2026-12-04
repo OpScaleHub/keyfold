@@ -73,6 +73,10 @@ webhook:
   # encryptedKey is really wrapped to, not only how many (threat T11), so
   # the required/allowed-recipients namespace policy holds against a
   # deliberate key substitution. Empty: count check only.
+  # Seconds the old pod keeps serving admission during a rollout, while
+  # the Service stops routing to it. Must stay below the pod's
+  # terminationGracePeriodSeconds (30 by default).
+  preStopSeconds: 5
   recipientKeyring: ""
 
 # Serve GET /pubkey -- this controller's fingerprint on the first line,

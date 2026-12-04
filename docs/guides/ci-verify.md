@@ -94,6 +94,19 @@ git keyfold verify --since "$BASE_SHA"                     # needs full history
 Use your CI's variable for the target branch's commit as `BASE_SHA`, for
 example `CI_MERGE_REQUEST_DIFF_BASE_SHA` on GitLab.
 
+### Check recipient drift too
+
+If `.keyfold.yml` takes its recipients from a keyring (`recipients:`,
+ADR-0008), add a step that fails when the repository key no longer matches
+the keyring, for example after someone was added to the keyring but nobody
+ran `sync-recipients`:
+
+```yaml
+      - run: git keyfold status --check
+```
+
+It needs no private key.
+
 ## Limits
 
 - The check proves that protected files are *encrypted*. It doesn't prove

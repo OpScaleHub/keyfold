@@ -45,6 +45,11 @@ On every `CREATE` / `UPDATE` of a `GitSecret`:
    Put the ConfigMap where tenants cannot write; it decides which keys are
    trusted for the whole cluster.
 
+   Turning this on (or changing any webhook setting) is a rollout: for up to
+   `webhook.preStopSeconds` the old pod still answers some admission calls
+   with the old settings while it drains. Wait for the old pod to be gone
+   before relying on the new behaviour.
+
 It does **not** decrypt, and it is not on the reconcile path — it only gates
 what gets written to the API. The recipient count is read from the wrapped
 key's packet headers (`gpg --list-only --list-packets`): no private-key

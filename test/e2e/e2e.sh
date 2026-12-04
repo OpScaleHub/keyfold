@@ -148,8 +148,12 @@ wait_reason $APP ui Synced 60
 [ "$(secret_val $APP ui K)" = from-ui ] && ok "object sealed by the in-cluster UI reconciles" || fail "UI object value"
 
 step "verified recipients (webhook.recipientKeyring)"
+old=$(kubectl -n $NS get pod -l app.kubernetes.io/component=controller -o name)
 helm upgrade keyfold ./charts/keyfold -n $NS --reuse-values --set webhook.recipientKeyring=keyfold-keyring --wait --timeout 3m >/dev/null
 kubectl -n $NS rollout status deploy/keyfold --timeout=120s >/dev/null
+# The old pod keeps serving admission for webhook.preStopSeconds while it
+# drains, without the new setting; wait until it is gone.
+kubectl -n $NS wait --for=delete $old --timeout=90s >/dev/null 2>&1 || true
 # The new pod serves a fresh self-signed cert and patches its CA into the
 # webhook config only once it holds the leader lease (ADR-0006); until then
 # calls fail TLS. Retry only that, so a real denial still fails at once.

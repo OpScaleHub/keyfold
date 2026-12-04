@@ -60,6 +60,11 @@ With check 4 on, denials name each key's role and user ID from the keyring,
 for example `ABCD… (human, Jane Doe <jane@example.com>)`, so a tenant can
 tell which key is meant.
 
+   Turning this on (or changing any webhook setting) is a rollout: for up to
+   `webhook.preStopSeconds` the old pod still answers some admission calls
+   with the old settings while it drains. Wait for the old pod to be gone
+   before relying on the new behaviour.
+
 It does **not** decrypt, and it is not on the reconcile path — it only gates
 what gets written to the API. The recipient count is read from the wrapped
 key's packet headers (`gpg --list-only --list-packets`): no private-key

@@ -100,7 +100,11 @@ func TestValidate_RecipientKeyringCatchesSubstitution(t *testing.T) {
 	}
 	// Substitution: wrapped to the outside key, declaring the approved one.
 	// The namespace allow list alone would accept this.
-	if err := validate(context.Background(), c, func() *gitsecretv1alpha1.GitSecret { o := gitSecret(ns, good); o.Spec.EncryptedKey = seal(evil); return o }()); err != nil {
+	if err := validate(context.Background(), c, func() *gitsecretv1alpha1.GitSecret {
+		o := gitSecret(ns, good)
+		o.Spec.EncryptedKey = seal(evil)
+		return o
+	}()); err != nil {
 		t.Fatalf("precondition: without the keyring the substitution passes, got %v", err)
 	}
 	err := gs(seal(evil), good)
@@ -125,4 +129,3 @@ func TestValidate_RecipientKeyringMissingConfigMapFailsClosed(t *testing.T) {
 		t.Fatalf("want a fail-closed error naming the ConfigMap, got %v", err)
 	}
 }
-

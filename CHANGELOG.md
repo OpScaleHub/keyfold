@@ -2,12 +2,21 @@
 
 ## Unreleased
 
+### Added
+
+- **Verified recipients in the admission webhook** (threat T11): set
+  `webhook.recipientKeyring` to a ConfigMap holding a keyring file and the
+  webhook checks which keys each `encryptedKey` is really wrapped to. The
+  wrapped set must equal `spec.recipients`, so a key substituted under an
+  approved fingerprint is refused and the namespace required/allowed
+  policy applies to the real recipients. Off by default; fails closed when
+  on.
+
 ### Fixed
 
-- **Docs state the limit of namespace recipient policy**: the
-  required/allowed checks read the declared `spec.recipients`, which the
-  webhook only count-checks against the wrapped key (threat T11). The
-  admission-webhook doc and ADR-0009 now say so.
+- **Docs state the limit of namespace recipient policy without a recipient
+  keyring**: the required/allowed checks otherwise read the declared
+  `spec.recipients`, which is only count-checked against the wrapped key.
 - Docs audit: self-assessment, README and CI-verify guide brought up to
   v0.12.8.
 

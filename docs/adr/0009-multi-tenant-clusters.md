@@ -42,7 +42,8 @@ We considered:
 Option 4.
 
 - One keyfold controller (the default install) serves every tenant, with
-  the admission webhook enabled.
+  the admission webhook enabled and `webhook.recipientKeyring` pointing at
+  a keyring ConfigMap of every approved key.
 - The platform annotates each tenant namespace with
   `keyfold.opscalehub.io/required-recipients` (the recovery key) and
   `keyfold.opscalehub.io/allowed-recipients` (the controller key and that
@@ -55,11 +56,12 @@ Option 4.
 ## Consequences
 
 - No extra pods per tenant.
-- The policy checks the fingerprints a GitSecret *declares*, which are only
-  count-checked against the wrapped key (threat T11). It stops mistakes and
-  careless sealing, not a tenant determined to substitute a key. Closing
-  that needs the webhook to match the wrapped key's subkey IDs against the
-  allowed keys' public keys, tracked as a follow-up.
+- On its own, the policy checks the fingerprints a GitSecret *declares*,
+  which are only count-checked against the wrapped key (threat T11). Set
+  `webhook.recipientKeyring` to a platform-owned keyring ConfigMap and the
+  webhook verifies the keys each object is really wrapped to, so the policy
+  holds against a deliberate substitution. Multi-tenant installs should
+  set it.
 - The controller key is shared: if it leaks, every tenant's secrets in Git
   are exposed, as on a single-tenant cluster today. Protect it the same way
   (disaster-recovery and rotation docs) and rotate with `rekey`.

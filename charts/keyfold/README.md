@@ -101,7 +101,11 @@ admission webhook for `GitSecret` objects. It rejects a `GitSecret` whose
 per-namespace required-recipient set via the
 `keyfold.opscalehub.io/required-recipients` annotation and an allow list
 via `keyfold.opscalehub.io/allowed-recipients`, both on the
-`Namespace`. The controller generates its own self-signed serving
+`Namespace`. Set `webhook.recipientKeyring` to the name of a ConfigMap
+(key `keyring.yaml`, a keyring file with every allowed key's `publicKey`)
+in the release namespace and the webhook also verifies which keys each
+`encryptedKey` is really wrapped to, rather than only counting them;
+this adds a Role allowing `get` on that one ConfigMap. The controller generates its own self-signed serving
 certificate at startup and patches the CA into the
 `ValidatingWebhookConfiguration` — **no cert-manager required**.
 

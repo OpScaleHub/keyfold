@@ -3,7 +3,7 @@
 # audit exercised by hand, as assertions. Runs examples/kubernetes/demo.sh
 # first (so the example stays executable), then:
 #
-#   recovery drill · public-key discovery · Secret self-heal · admission webhook denials · verified recipients ·
+#   recovery drill · public-key discovery · Secret self-heal · admission webhook denials · verified recipients · webhook restart ·
 #   ciphertext bound to its object · a non-recipient controller keeps the last
 #   Secret · offline recovery key rewraps to a replacement controller via
 #   --keyring · in-cluster sealing UI · authenticated metrics · readiness
@@ -175,6 +175,13 @@ uiok=$(kubectl -n $APP annotate gitsecret ui e2e/allowed=1 --overwrite >/dev/nul
 kubectl annotate ns $APP keyfold.opscalehub.io/allowed-recipients- >/dev/null
 grep -q 'does not allow recipient' <<<"$out" && ok "namespace allowed-recipients denies an unlisted real recipient" || fail "allow list: $out"
 [ "$uiok" = yes ] && ok "object wrapped only to allowed keys admitted" || fail "allowed object denied"
+
+step "webhook survives a controller restart"
+kubectl -n $NS get secret keyfold-webhook-ca >/dev/null && ok "webhook CA kept in Secret keyfold-webhook-ca" || fail "no CA Secret"
+kubectl -n $NS rollout restart deploy/keyfold >/dev/null
+kubectl -n $NS rollout status deploy/keyfold --timeout=120s >/dev/null
+out=$(kubectl -n $APP annotate gitsecret db e2e/restart="$(date +%s)" --overwrite 2>&1) \
+  && ok "first write right after the restart admitted (no TLS window)" || fail "write after restart: $out"
 
 step "authenticated metrics"
 kubectl -n $NS create serviceaccount e2e-scraper --dry-run=client -o yaml | kubectl apply -f - >/dev/null

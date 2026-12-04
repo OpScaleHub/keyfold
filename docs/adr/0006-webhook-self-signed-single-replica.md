@@ -10,9 +10,11 @@ present. Webhooks usually pull in cert-manager, and run on every write.
 
 ## Decision
 
-- The controller mints a **self-signed CA and serving certificate at startup**
-  and patches the CA into its `ValidatingWebhookConfiguration` (leader-gated).
-  No cert-manager.
+- The controller mints a **self-signed CA** and patches it into its
+  `ValidatingWebhookConfiguration` (leader-gated). No cert-manager. Since
+  v0.12.10 the CA is kept in a Secret in the controller's namespace and each
+  start signs a new serving certificate with it, so a restart does not break
+  admission (a per-pod CA did, until the new leader injected it).
 - Consequently the webhook requires **one replica**; the chart refuses
   `webhook.enabled` with `replicaCount > 1`.
 - The webhook reads only packet headers (`gpg --list-only --list-packets`): no
@@ -24,6 +26,7 @@ present. Webhooks usually pull in cert-manager, and run on every write.
 
 - One less dependency; a brief window after install where writes are rejected
   until the CA is injected (the safe direction).
-- Multi-replica webhook HA would need a shared certificate (cert-manager) — a
-  future option, not built.
+- Multi-replica webhook HA needed a shared certificate. The persisted CA is
+  one: every replica's serving cert now chains to the published CA. Lifting
+  the chart's one-replica rule is a separate change, not made yet.
 - The recipient check is a count, not per-fingerprint authentication.

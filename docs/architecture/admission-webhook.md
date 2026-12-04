@@ -56,18 +56,29 @@ rejected at admission.
 
 ## Certificates — no cert-manager
 
-The controller generates its own self-signed CA + serving certificate at startup
-(valid for `<service>.<namespace>.svc`), writes the serving cert to a tmpfs dir
-for the webhook server, and patches the CA into the
-`ValidatingWebhookConfiguration`'s `clientConfig.caBundle` via the API. The CA is
-regenerated on every restart and re-injected, so there is nothing to rotate and
-no external dependency.
+The controller keeps a self-signed CA in the Secret `<release>-webhook-ca` in its
+own namespace, creating it on first start (keys `ca.crt`, `ca.key`). At every
+start it signs a fresh serving certificate (valid for `<service>.<namespace>.svc`)
+with that CA, writes it to a tmpfs dir for the webhook server, and the leader
+patches the CA into the `ValidatingWebhookConfiguration`'s
+`clientConfig.caBundle`. No cert-manager.
 
-Trade-off: on a fresh install there is a brief window between the
-`ValidatingWebhookConfiguration` being created (empty `caBundle`) and the
-controller injecting the CA, during which — with `failurePolicy: Fail` —
-`GitSecret` writes are rejected. That is the safe direction, and it clears within
-seconds of the controller becoming ready.
+Because the CA survives restarts, a restarted, evicted or upgraded pod serves a
+certificate the published `caBundle` already trusts: GitSecret writes keep
+working while the new pod waits for the leader lease. (Before v0.12.10 the CA
+was per pod, and every restart rejected all GitSecret writes until the new CA
+was injected, typically for the lease duration of about 30 seconds.)
+
+The only remaining window is a fresh install, between the
+`ValidatingWebhookConfiguration` being created (empty `caBundle`) and the first
+injection. With `failurePolicy: Fail` writes are rejected then, which is the
+safe direction.
+
+To rotate the CA, delete the Secret and restart the controller. Anyone who can
+read Secrets in the controller's namespace can read the CA key; the same people
+can already read the controller's GPG private key there. If the controller
+cannot read or create the Secret (a manual install without that RBAC), it logs
+an error and falls back to a per-pod CA, with the restart window above.
 
 **Requires `replicaCount: 1`.** The serving cert is per-pod and the
 `ValidatingWebhookConfiguration.caBundle` holds exactly one CA — the elected
@@ -93,7 +104,39 @@ webhook:
 
 This adds the `--enable-webhook` args, a `POD_NAMESPACE` env (downward API), the
 webhook `Service`, the `ValidatingWebhookConfiguration`, and RBAC for
-`namespaces` (get) and `validatingwebhookconfigurations` (get/update).
+`namespaces` (get), `validatingwebhookconfigurations` (get/update) and the CA
+Secret.
+
+### The recipient keyring ConfigMap, with GitOps
+
+Keep the keyring file in Git and render the ConfigMap from it, so sealing and
+admission read the same file. With kustomize, put the kustomization **in the
+same directory as the keyring file** (the default load restrictor refuses `../`
+paths), and set the namespace **on the generator**, not as a top-level
+`namespace:`, which would also rename any Namespace object in the same
+kustomization:
+
+```yaml
+# keyfold/kustomization.yaml, next to keyfold/keyring.yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+generatorOptions:
+  disableNameSuffixHash: true   # the chart value names the ConfigMap exactly
+configMapGenerator:
+  - name: keyfold-recipient-keyring
+    namespace: keyfold-system
+    files:
+      - keyring.yaml
+```
+
+```yaml
+# chart values
+webhook:
+  enabled: true
+  recipientKeyring: keyfold-recipient-keyring
+```
+
+The webhook re-reads the ConfigMap when it changes; no restart is needed.
 
 Manually: run the controller with `--enable-webhook --webhook-service <svc>
 --webhook-config-name <name>` and `POD_NAMESPACE` set; create a `Service` on port

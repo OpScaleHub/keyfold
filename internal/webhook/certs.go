@@ -33,9 +33,18 @@ type Certs struct {
 // tls.key into a fresh temp dir, and returns the CA PEM (for injecting
 // into the ValidatingWebhookConfiguration) and that dir.
 func GenerateCerts(service, namespace string) (*Certs, error) {
+	caPEM, caKeyPEM, err := NewCA()
+	if err != nil {
+		return nil, err
+	}
+	return CertsFromCA(service, namespace, caPEM, caKeyPEM)
+}
+
+// NewCA creates a self-signed CA and returns its certificate and key, PEM.
+func NewCA() (certPEM, keyPEM []byte, err error) {
 	caKey, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
-		return nil, fmt.Errorf("webhook: generate CA key: %w", err)
+		return nil, nil, fmt.Errorf("webhook: generate CA key: %w", err)
 	}
 	now := time.Now()
 	caTmpl := &x509.Certificate{
@@ -49,13 +58,34 @@ func GenerateCerts(service, namespace string) (*Certs, error) {
 	}
 	caDER, err := x509.CreateCertificate(rand.Reader, caTmpl, caTmpl, &caKey.PublicKey, caKey)
 	if err != nil {
-		return nil, fmt.Errorf("webhook: self-sign CA: %w", err)
+		return nil, nil, fmt.Errorf("webhook: self-sign CA: %w", err)
 	}
-	caCert, err := x509.ParseCertificate(caDER)
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER}),
+		pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(caKey)}), nil
+}
+
+// CertsFromCA signs a fresh serving certificate with the given CA (PEM)
+// and writes it as GenerateCerts does. Keeping the CA across restarts
+// keeps the ValidatingWebhookConfiguration's caBundle valid for every new
+// pod, so a restart has no window in which admission fails TLS.
+func CertsFromCA(service, namespace string, caPEM, caKeyPEM []byte) (*Certs, error) {
+	cb, _ := pem.Decode(caPEM)
+	kb, _ := pem.Decode(caKeyPEM)
+	if cb == nil || kb == nil {
+		return nil, fmt.Errorf("webhook: CA certificate or key is not PEM")
+	}
+	caCert, err := x509.ParseCertificate(cb.Bytes)
 	if err != nil {
 		return nil, fmt.Errorf("webhook: parse CA: %w", err)
 	}
-
+	caKey, err := x509.ParsePKCS1PrivateKey(kb.Bytes)
+	if err != nil {
+		return nil, fmt.Errorf("webhook: parse CA key: %w", err)
+	}
+	if !caCert.IsCA || time.Now().After(caCert.NotAfter) {
+		return nil, fmt.Errorf("webhook: stored CA is not a valid, unexpired CA")
+	}
+	now := time.Now()
 	leafKey, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		return nil, fmt.Errorf("webhook: generate serving key: %w", err)
@@ -79,8 +109,6 @@ func GenerateCerts(service, namespace string) (*Certs, error) {
 	if err != nil {
 		return nil, fmt.Errorf("webhook: sign serving cert: %w", err)
 	}
-
-	caPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER})
 	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: leafDER})
 	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(leafKey)})
 
@@ -94,7 +122,6 @@ func GenerateCerts(service, namespace string) (*Certs, error) {
 	if err := os.WriteFile(filepath.Join(dir, "tls.key"), keyPEM, 0o600); err != nil {
 		return nil, fmt.Errorf("webhook: write tls.key: %w", err)
 	}
-
 	return &Certs{CAPEM: caPEM, CertDir: dir}, nil
 }
 

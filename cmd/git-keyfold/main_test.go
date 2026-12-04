@@ -667,6 +667,9 @@ func TestCLISyncRecipientsFromKeyring(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "Out of sync with keyring.yaml") || !strings.Contains(out, "+ "+recovery) {
 		t.Fatalf("status drift: code=%d out=%q stderr=%q", code, out, stderr)
 	}
+	if _, _, code := runBin(t, bin, repo, "status", "--check"); code != 1 {
+		t.Fatalf("status --check while drifted: code=%d, want 1", code)
+	}
 	if _, stderr, code := runBin(t, bin, repo, "adduser", recovery); code == 0 || !strings.Contains(stderr, "sync-recipients") {
 		t.Fatalf("adduser with a keyring source: code=%d stderr=%q", code, stderr)
 	}
@@ -676,6 +679,9 @@ func TestCLISyncRecipientsFromKeyring(t *testing.T) {
 
 	if out, stderr, code := runBin(t, bin, repo, "sync-recipients"); code != 0 {
 		t.Fatalf("sync-recipients: code=%d out=%q stderr=%q", code, out, stderr)
+	}
+	if _, _, code := runBin(t, bin, repo, "status", "--check"); code != 0 {
+		t.Fatalf("status --check in sync: code=%d, want 0", code)
 	}
 	out, _, _ = runBin(t, bin, repo, "status")
 	if !strings.Contains(out, "In sync with keyring.yaml") || strings.Contains(out, ctrl) {

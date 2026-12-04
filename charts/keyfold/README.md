@@ -41,6 +41,10 @@ helm install keyfold-controller \
   --set gpgPrivateKey.existingSecret=keyfold-controller-gpg
 ```
 
+To render offline with `helm template`, pass `--kube-version` (for example
+`--kube-version 1.34.0`): the chart requires Kubernetes 1.34 or later, and
+Helm's offline default is older.
+
 With that release name every resource is named `keyfold-controller`
 (`-webhook`, `-pubkey`, `-seal-ui`, `-metrics` for the Services). A release
 name that doesn't contain the chart name gets it appended
@@ -109,8 +113,9 @@ this adds a Role allowing `get` on that one ConfigMap. The controller generates 
 certificate at startup and patches the CA into the
 `ValidatingWebhookConfiguration` — **no cert-manager required**.
 
-This adds RBAC for `namespaces` (get) and
-`validatingwebhookconfigurations` (get/update), a webhook `Service`, and
+This adds RBAC for `namespaces` (get), `validatingwebhookconfigurations`
+(get/update) and the webhook CA Secret `<release>-webhook-ca` in the release
+namespace (get, create), a webhook `Service`, and
 a `POD_NAMESPACE` env via the downward API. Leave `webhook.failurePolicy`
 at `Fail`. See `docs/architecture/admission-webhook.md`.
 

@@ -113,6 +113,42 @@ subjects:
     name: {{ $saName }}
     namespace: {{ $.Release.Namespace }}
 {{- end }}
+{{- if .Values.webhook.enabled }}
+---
+# The webhook's CA is kept in one Secret in the controller's namespace, so a
+# restarted pod signs its serving cert with the CA already in the caBundle
+# (no window where admission fails TLS). "create" cannot be limited by
+# resourceNames; "get" is.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $fullname }}-webhook-ca
+  labels:
+    {{- include "keyfold.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["{{ $fullname }}-webhook-ca"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $fullname }}-webhook-ca
+  labels:
+    {{- include "keyfold.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $fullname }}-webhook-ca
+subjects:
+  - kind: ServiceAccount
+    name: {{ $saName }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
 {{- if and .Values.webhook.enabled .Values.webhook.recipientKeyring }}
 ---
 # The webhook reads one named ConfigMap (the recipient keyring) in the

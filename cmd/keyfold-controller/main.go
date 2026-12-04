@@ -191,7 +191,18 @@ func run(args []string, environ []string) int {
 			setupLog.Error(nil, "webhook enabled but no namespace: set POD_NAMESPACE (downward API) or WEBHOOK_NAMESPACE")
 			return exitError
 		}
-		webhookCerts, err = gswebhook.GenerateCerts(svc, ns)
+		// Keep the CA in a Secret so every restart signs its serving cert
+		// with the CA already in the caBundle: no window in which admission
+		// fails TLS while the new pod waits for the leader lease. Without
+		// access to that Secret, fall back to a per-pod CA.
+		caSecret := firstNonEmpty(env["WEBHOOK_CA_SECRET"], firstNonEmpty(env["WEBHOOK_CONFIG_NAME"], *webhookConfigName)+"-webhook-ca")
+		webhookCerts, err = persistentWebhookCerts(svc, ns, caSecret)
+		if err != nil {
+			setupLog.Error(err, "webhook CA Secret unavailable; using a per-pod CA (admission fails TLS after each restart until the new CA is injected)", "secret", ns+"/"+caSecret)
+			webhookCerts, err = gswebhook.GenerateCerts(svc, ns)
+		} else {
+			setupLog.Info("webhook serving cert signed by the persisted CA", "secret", ns+"/"+caSecret)
+		}
 		if err != nil {
 			setupLog.Error(err, "generate webhook serving cert")
 			return exitError
@@ -408,4 +419,20 @@ func parseWatchNamespaces(csv string) []string {
 		}
 	}
 	return out
+}
+
+// persistentWebhookCerts signs a serving cert with the CA kept in Secret
+// namespace/name, creating that Secret on first start.
+func persistentWebhookCerts(service, namespace, secret string) (*gswebhook.Certs, error) {
+	c, err := client.New(ctrl.GetConfigOrDie(), client.Options{Scheme: scheme})
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	crt, key, err := gswebhook.LoadOrCreateCA(ctx, c, namespace, secret)
+	if err != nil {
+		return nil, err
+	}
+	return gswebhook.CertsFromCA(service, namespace, crt, key)
 }

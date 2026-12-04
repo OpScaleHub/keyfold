@@ -452,3 +452,70 @@ func (b *cappedBuffer) Write(p []byte) (int, error) {
 	}
 	return b.Buffer.Write(p)
 }
+
+// RecipientKeyIDs returns the 16-hex key IDs an armored GPG message is
+// encrypted to, one per pubkey-enc packet, upper-cased. A recipient hidden
+// with --throw-keyids appears as sixteen zeros. Like CountRecipients it
+// only walks packet headers (--list-only) under a 5s timeout.
+func RecipientKeyIDs(armored []byte) ([]string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	out, err := runCtx(ctx, armored, "--batch", "--list-only", "--list-packets")
+	if err != nil {
+		return nil, fmt.Errorf("gpgutil: list-packets: %w", err)
+	}
+	var ids []string
+	for _, line := range strings.Split(string(out), "\n") {
+		if !strings.Contains(line, "pubkey enc packet") {
+			continue
+		}
+		i := strings.Index(line, "keyid ")
+		if i < 0 {
+			return nil, fmt.Errorf("gpgutil: pubkey-enc packet without a key ID: %q", line)
+		}
+		id := strings.ToUpper(strings.Fields(line[i+len("keyid "):])[0])
+		if len(id) != 16 {
+			return nil, fmt.Errorf("gpgutil: unexpected key ID %q", id)
+		}
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		return nil, fmt.Errorf("gpgutil: no pubkey-enc packets in message")
+	}
+	return ids, nil
+}
+
+// KeyIDs maps each primary fingerprint in the scratch keyring to the
+// 16-hex key IDs of its primary key and every subkey, upper-cased.
+func (k *ScratchPublicKeyring) KeyIDs() (map[string][]string, error) {
+	out, err := exec.Command(Binary, "--homedir", k.home, "--batch", "--with-colons", "--list-keys").Output()
+	if err != nil {
+		if _, statErr := os.Stat(k.Keybox()); os.IsNotExist(statErr) {
+			return map[string][]string{}, nil
+		}
+		return nil, fmt.Errorf("gpgutil: list scratch keyring: %w", err)
+	}
+	res := map[string][]string{}
+	var primaryID, cur string
+	wantFpr := false
+	for _, line := range strings.Split(string(out), "\n") {
+		f := strings.Split(line, ":")
+		if len(f) < 5 {
+			continue
+		}
+		switch f[0] {
+		case "pub":
+			primaryID, cur, wantFpr = strings.ToUpper(f[4]), "", true
+		case "sub":
+			if cur != "" {
+				res[cur] = append(res[cur], strings.ToUpper(f[4]))
+			}
+		case "fpr":
+			if wantFpr && len(f) > 9 {
+				cur, wantFpr = strings.ToUpper(f[9]), false
+				res[cur] = append(res[cur], primaryID)
+			}
+		}
+	}
+	return res, nil
+}

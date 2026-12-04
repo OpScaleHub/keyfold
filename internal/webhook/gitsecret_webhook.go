@@ -43,13 +43,19 @@ var verifyRecipients = sealer.VerifyRecipients
 type GitSecretValidator struct {
 	client  client.Client
 	decoder admission.Decoder
+	keyring *RecipientKeyring
 }
 
 // SetupWithManager registers the validator on mgr's webhook server.
-func SetupWithManager(mgr ctrl.Manager) error {
+// keyringConfigMap, if set, names a ConfigMap in namespace whose keyring
+// file is used to verify which keys each encryptedKey is wrapped to.
+func SetupWithManager(mgr ctrl.Manager, namespace, keyringConfigMap string) error {
 	v := &GitSecretValidator{
 		client:  mgr.GetClient(),
 		decoder: admission.NewDecoder(mgr.GetScheme()),
+	}
+	if keyringConfigMap != "" {
+		v.keyring = &RecipientKeyring{Reader: mgr.GetAPIReader(), Namespace: namespace, Name: keyringConfigMap}
 	}
 	mgr.GetWebhookServer().Register(WebhookPath, &admission.Webhook{Handler: v})
 	return nil
@@ -64,7 +70,7 @@ func (v *GitSecretValidator) Handle(ctx context.Context, req admission.Request) 
 	if err := v.decoder.Decode(req, &gs); err != nil {
 		return admission.Errored(400, fmt.Errorf("decode GitSecret: %w", err))
 	}
-	if err := validate(ctx, v.client, &gs); err != nil {
+	if err := validateWith(ctx, v.client, v.keyring, &gs); err != nil {
 		return admission.Denied(err.Error())
 	}
 	return admission.Allowed("")
@@ -73,6 +79,14 @@ func (v *GitSecretValidator) Handle(ctx context.Context, req admission.Request) 
 // validate is the pure policy check, separated from the admission plumbing
 // so it is directly unit-testable.
 func validate(ctx context.Context, c client.Client, gs *gitsecretv1alpha1.GitSecret) error {
+	return validateWith(ctx, c, nil, gs)
+}
+
+// validateWith is validate with optional recipient verification: when kr
+// is set, the keys encryptedKey is really wrapped to must equal the
+// declared spec.recipients, so the namespace policy below applies to the
+// actual recipients rather than to what the object claims.
+func validateWith(ctx context.Context, c client.Client, kr *RecipientKeyring, gs *gitsecretv1alpha1.GitSecret) error {
 	if err := sealer.ValidateSpec(gs.Spec); err != nil {
 		return err
 	}
@@ -81,6 +95,12 @@ func validate(ctx context.Context, c client.Client, gs *gitsecretv1alpha1.GitSec
 	//    hard admission reject.
 	if err := verifyRecipients(gs.Spec); err != nil {
 		return fmt.Errorf("spec.recipients does not match encryptedKey: %w", err)
+	}
+
+	if kr != nil {
+		if err := kr.verifyWrapped(ctx, gs); err != nil {
+			return err
+		}
 	}
 
 	// 2. The namespace's recipient policy, if any.

@@ -46,9 +46,9 @@ func TestParseAndSelect(t *testing.T) {
 
 func TestParseRejects(t *testing.T) {
 	for name, raw := range map[string]string{
-		"empty":       "recipients: []\n",
-		"short fpr":   "recipients:\n  - fingerprint: ABCD\n",
-		"bad role":    "recipients:\n  - fingerprint: " + fpA + "\n    role: admin\n",
+		"empty":     "recipients: []\n",
+		"short fpr": "recipients:\n  - fingerprint: ABCD\n",
+		"bad role":  "recipients:\n  - fingerprint: " + fpA + "\n    role: admin\n",
 	} {
 		if _, err := Parse("k", []byte(raw)); err == nil {
 			t.Errorf("%s: accepted", name)

@@ -37,10 +37,11 @@ maintainers.
 - Freeze the envelope format and the CLI's machine-readable output. The
   format is specified, with conformance vectors, since v0.12.7
   ([format.md](docs/reference/format.md)).
-- Check each wrapped recipient against the allowed keys' public keys in the
-  admission webhook (threat T11), so namespace recipient policy
-  ([ADR-0009](docs/adr/0009-multi-tenant-clusters.md)) holds against a
-  deliberate key substitution, not only mistakes.
+- ✔ Check each wrapped recipient against a recipient keyring in the
+  admission webhook (threat T11, `webhook.recipientKeyring`), so namespace
+  recipient policy ([ADR-0009](docs/adr/0009-multi-tenant-clusters.md))
+  holds against a deliberate key substitution. Next: consider making it
+  the default.
 
 **Exit:** `v1beta1` served and stored; no breaking change to the envelope
 format for two minor releases.

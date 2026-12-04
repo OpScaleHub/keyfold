@@ -67,6 +67,13 @@ webhook:
   enabled: false
   port: 9443
   failurePolicy: Fail
+  # Name of a ConfigMap in the release namespace whose `keyring.yaml` key
+  # holds a keyring file listing every key GitSecrets may be wrapped to,
+  # each with its publicKey. When set, the webhook checks which keys each
+  # encryptedKey is really wrapped to, not only how many (threat T11), so
+  # the required/allowed-recipients namespace policy holds against a
+  # deliberate key substitution. Empty: count check only.
+  recipientKeyring: ""
 
 # Serve GET /pubkey -- this controller's fingerprint on the first line,
 # then its armored public key -- so whoever seals GitSecrets to it can

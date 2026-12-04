@@ -24,13 +24,26 @@ On every `CREATE` / `UPDATE` of a `GitSecret`:
    readable only by the people and controllers that namespace trusts. Combine
    it with RBAC that keeps tenants from editing their own Namespace object.
 
-   **Limit:** both namespace checks read the *declared* fingerprints in
-   `spec.recipients`. The webhook checks only that their count matches the
-   wrapped key, not which keys it is wrapped to (threat T11). Someone who
-   seals to an unapproved key and lists approved fingerprints of the same
-   count passes. The checks stop mistakes and make a substitution visible as
-   a mismatch between the diff and the keyring; they are not a cryptographic
-   guarantee. Review `GitSecret` changes as you would any other.
+   Both namespace checks read the fingerprints in `spec.recipients`. On
+   their own they trust that list, which check 1 only *counts* against the
+   wrapped key (threat T11): an object wrapped to an unapproved key that
+   lists approved fingerprints of the same count would pass. Check 4 closes
+   that.
+4. **Verified recipients** (`webhook.recipientKeyring`). The platform keeps
+   a [keyring file](keyring.md) in a ConfigMap in the controller's
+   namespace, under the key `keyring.yaml`, listing every key GitSecrets may
+   be wrapped to, each with its `publicKey`. The webhook reads the key IDs
+   in `encryptedKey`'s packet headers, maps each to a keyring fingerprint
+   through that key's primary and subkey IDs, and requires the wrapped set
+   to equal `spec.recipients` exactly. It refuses a key not in the keyring,
+   a hidden recipient (`--throw-keyids`), a declared recipient the key is
+   not wrapped to, and an empty `spec.recipients`. Checks 2 and 3 then
+   apply to the real recipients. It fails closed: if the ConfigMap cannot
+   be read, admission is denied. The ConfigMap is read with a single GET
+   (RBAC scoped to that one name) and parsed again only when it changes.
+
+   Put the ConfigMap where tenants cannot write; it decides which keys are
+   trusted for the whole cluster.
 
 It does **not** decrypt, and it is not on the reconcile path — it only gates
 what gets written to the API. The recipient count is read from the wrapped
@@ -85,7 +98,9 @@ webhook `Service`, the `ValidatingWebhookConfiguration`, and RBAC for
 Manually: run the controller with `--enable-webhook --webhook-service <svc>
 --webhook-config-name <name>` and `POD_NAMESPACE` set; create a `Service` on port
 443 → container port 9443 and a `ValidatingWebhookConfiguration` pointing at
-`/validate-keyfold-opscalehub-io-v1alpha1-gitsecret` with an empty `caBundle`.
+`/validate-keyfold-opscalehub-io-v1alpha1-gitsecret` with an empty `caBundle`. For
+verified recipients add `--webhook-recipient-keyring <configmap>` and RBAC
+allowing `get` on that ConfigMap in `POD_NAMESPACE`.
 
 ## Not covered
 

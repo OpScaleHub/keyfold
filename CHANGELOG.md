@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Tests
+
+- End-to-end: verified recipients on a real cluster. With
+  `webhook.recipientKeyring` set, an honest object is admitted, a
+  same-count recipient substitution is denied, and the namespace allow
+  list applies to the real recipients.
+
+## v0.12.9 — 2026-12-04
+
 ### Added
 
 - **Verified recipients in the admission webhook** (threat T11): set

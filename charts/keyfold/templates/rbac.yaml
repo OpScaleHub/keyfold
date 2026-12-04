@@ -44,7 +44,7 @@ rules:
     verbs: ["create"]
 {{- end }}
 {{- if .Values.webhook.enabled }}
-  # The webhook reads a target Namespace's required-recipients annotation,
+  # The webhook reads a target Namespace's required/allowed-recipients annotations,
   # and the elected leader patches its own self-signed CA into this one
   # ValidatingWebhookConfiguration (scoped by name below).
   - apiGroups: [""]

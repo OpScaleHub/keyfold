@@ -4,6 +4,18 @@
 
 ### Added
 
+- **Per-namespace allowed recipients**: a Namespace annotated with
+  `keyfold.opscalehub.io/allowed-recipients: "<fpr>,<fpr>"` makes the
+  admission webhook refuse any GitSecret wrapped to a key not on the list
+  (required recipients count as allowed). For shared, multi-tenant
+  clusters. See docs/architecture/admission-webhook.md.
+- **ADR-0009, multi-tenant clusters**: one shared controller; tenants are
+  kept apart by the namespace-bound AAD and per-namespace recipient policy.
+
+## v0.12.7 — 2026-12-03
+
+### Added
+
 - **Data format spec and conformance vectors**: docs/reference/format.md
   documents the envelope, the GitSecret fields and AAD, and the git plugin
   formats. `spec/vectors/envelope-v1.json` holds vectors that third-party

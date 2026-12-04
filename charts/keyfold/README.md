@@ -99,7 +99,8 @@ time — it's safe to leave enabled even at `replicaCount: 1`.
 admission webhook for `GitSecret` objects. It rejects a `GitSecret` whose
 `spec.recipients` count disagrees with its `encryptedKey`, and enforces a
 per-namespace required-recipient set via the
-`keyfold.opscalehub.io/required-recipients` annotation on the
+`keyfold.opscalehub.io/required-recipients` annotation and an allow list
+via `keyfold.opscalehub.io/allowed-recipients`, both on the
 `Namespace`. The controller generates its own self-signed serving
 certificate at startup and patches the CA into the
 `ValidatingWebhookConfiguration` — **no cert-manager required**.

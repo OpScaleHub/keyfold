@@ -18,25 +18,19 @@ examples/flux/
 
 ## Prerequisites
 
-- a cluster with Flux bootstrapped (`flux bootstrap`) — or point
-  `flux-reconcile` at an existing install
+- a cluster with Flux bootstrapped (`flux bootstrap`), or an existing
+  Flux install
 - the Keyfold controller installed by Flux itself, via the chart's OCI
   repository: `oci://ghcr.io/opscalehub/charts/keyfold`
 - `kubectl` and the `flux` CLI
 
 ## 1. Let Flux install the Keyfold controller
 
-```bash
-flux create helmrelease keyfold \
-  --namespace keyfold-system \
-  --create-container \
-  --source=HelmRepository/keyfold \
-  --chart keyfold \
-  --chart-version 0.1.0
-```
-
-In a GitOps repo you would instead commit a `HelmRelease` + `HelmRepository`
-pair like:
+The controller needs its GPG private key in a Secret first (see the
+[chart README](../../charts/keyfold/README.md)). Then commit a
+`HelmRepository` + `HelmRelease` pair to the repository Flux watches. The
+chart version is the release version without the `v` (release `v0.12.11`
+is chart `0.12.11`):
 
 ```yaml
 apiVersion: source.toolkit.fluxcd.io/v1
@@ -58,7 +52,7 @@ spec:
   chart:
     spec:
       chart: keyfold
-      version: "0.1.0"
+      version: ">=0.12.11 <0.13.0"   # chart version = release version without the v
       sourceRef:
         kind: HelmRepository
         name: keyfold
@@ -73,7 +67,9 @@ Seal exactly as in the [Kubernetes quickstart](../../docs/getting-started/quicks
 — Flux changes nothing about sealing:
 
 ```bash
-keyfold seal --namespace demo --name demo-credentials examples/flux/cluster/gitsecret.yaml
+keyfold seal --namespace demo --name demo-credentials --keyring keyring.yaml \
+  --from-literal DB_PASSWORD=... --from-literal API_TOKEN=... \
+  > examples/flux/cluster/gitsecret.yaml
 ```
 
 The `GitSecret` in `cluster/gitsecret.yaml` is sealed to three throwaway

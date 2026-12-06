@@ -354,6 +354,10 @@ jobs:
           VERSION: ${{ github.ref_name }}
         run: |
           CHART_VERSION="${VERSION#v}"
+          # Version-specific Artifact Hub metadata: the controller image (so
+          # it is listed and scanned) and this release's changelog entries.
+          python3 hack/chart-release-annotations.py charts/keyfold/Chart.yaml CHANGELOG.md \
+            "$VERSION" "ghcr.io/${{ env.OWNER_LC }}/keyfold-controller"
           helm package ./charts/keyfold \
             --version "$CHART_VERSION" \
             --app-version "$VERSION" \

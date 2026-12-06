@@ -5,9 +5,9 @@
   <link rel="self" href="https://keyfold.opscale.ir/blog/feed.xml"/>
   <id>https://keyfold.opscale.ir/blog/</id>
   <updated>2026-12-02T00:00:00Z</updated>
-  <author><name>The keyfold maintainers</name></author>
+  <author><name>The Keyfold maintainers</name></author>
   <entry>
-    <title>Audited, hardened, signed: what changed in keyfold after an independent security audit</title>
+    <title>Audited, hardened, signed: what changed in Keyfold after an independent security audit</title>
     <link href="https://keyfold.opscale.ir/blog/v0-12-security-hardening.html"/>
     <id>https://keyfold.opscale.ir/blog/v0-12-security-hardening.html</id>
     <updated>2026-12-02T00:00:00Z</updated>

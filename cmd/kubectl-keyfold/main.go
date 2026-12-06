@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
-// Command kubectl-keyfold is a kubectl plugin (invoked as `kubectl secret
-// <verb>`) that lets a Kubernetes Secret manifest carry per-key ciphertext
-// for its stringData entries, instead of Keyfold's whole-file
+// Command kubectl-keyfold is a kubectl plugin (invoked as `kubectl
+// keyfold <verb>`) that lets a Kubernetes Secret manifest carry per-key
+// ciphertext for its stringData entries, instead of Keyfold's whole-file
 // encryption. It reuses Keyfold's crypto core and key backends
-// unchanged. See proposals/0001-kubectl-keyfold-plugin.md for the design.
+// unchanged. See docs/reference/kubectl-keyfold.md for usage and the
+// k8s_secret_paths / k8s_plaintext_keys configuration.
 package main
 
 import (

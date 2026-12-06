@@ -7,7 +7,7 @@
 
 Platforms that host many teams on one cluster (internal developer
 platforms, SaaS control planes) want each team's secrets to stay that
-team's. A keyfold controller has one private key and decrypts every
+team's. A Keyfold controller has one private key and decrypts every
 GitSecret it watches. The question is what keeps tenants apart.
 
 Two protections already exist:
@@ -41,7 +41,7 @@ We considered:
 
 Option 4.
 
-- One keyfold controller (the default install) serves every tenant, with
+- One Keyfold controller (the default install) serves every tenant, with
   the admission webhook enabled and `webhook.recipientKeyring` pointing at
   a keyring ConfigMap of every approved key.
 - The platform annotates each tenant namespace with
@@ -49,7 +49,7 @@ Option 4.
   `keyfold.opscalehub.io/allowed-recipients` (the controller key and that
   tenant's people). The webhook refuses anything else.
 - Tenants must not be able to edit their own Namespace objects, or the
-  policy is advisory. That is the platform's RBAC, not keyfold's.
+  policy is advisory. That is the platform's RBAC, not Keyfold's.
 - Each tenant keeps a keyring file in its own repository (ADR-0008), so
   the git plugin and GitSecrets use one list per tenant.
 - A platform that creates many namespaces sets the policy once, by role,

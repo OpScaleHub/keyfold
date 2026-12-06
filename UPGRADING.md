@@ -63,7 +63,7 @@ Nothing is required: every change below is opt-in or transparent. In order:
   (ADR-0009). Unset means no limit.
 - **v0.12.9**: `webhook.recipientKeyring` verifies which keys each
   `encryptedKey` is wrapped to. Off by default. When you turn it on, objects
-  without `spec.recipients` (sealed by keyfold before v0.8) are refused:
+  without `spec.recipients` (sealed by Keyfold before v0.8) are refused:
   re-seal them first.
 - **v0.12.10**: the webhook keeps its CA in the Secret `<release>-webhook-ca`,
   so a controller restart no longer rejects GitSecret writes until the new

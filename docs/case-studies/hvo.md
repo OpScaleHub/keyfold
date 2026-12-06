@@ -128,7 +128,7 @@ These came directly from this adoption and are tracked as issues:
 - `keyfold help` and `keyfold -h` should print usage (#175);
 - a clear error from the hooks when `git-keyfold` is missing (#176);
 - a `git keyfold verify` CI check, so plaintext is blocked server-side even
-  without local hooks (#177): now the [keyfold verify action](../guides/ci-verify.md);
+  without local hooks (#177): now the [Keyfold verify action](../guides/ci-verify.md);
 - one recipient list shared by `GitSecret`s and the git plugin (#178):
   proposed in [ADR 0008](../adr/0008-shared-recipient-list.md);
 - a documented, scripted recovery-key drill (#179): now

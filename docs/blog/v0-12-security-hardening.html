@@ -3,22 +3,22 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Audited, hardened, signed: keyfold v0.12</title>
-<meta name="description" content="What changed in keyfold after an independent security audit: every finding fixed across v0.11.1 to v0.12.1, plus signed charts, SLSA provenance and SBOMs." />
+<title>Audited, hardened, signed: Keyfold v0.12</title>
+<meta name="description" content="What changed in Keyfold after an independent security audit: every finding fixed across v0.11.1 to v0.12.1, plus signed charts, SLSA provenance and SBOMs." />
 <meta name="theme-color" content="#10151A" />
 <link rel="canonical" href="https://keyfold.opscale.ir/blog/v0-12-security-hardening.html" />
 <meta property="og:type" content="article" />
 <meta property="og:url" content="https://keyfold.opscale.ir/blog/v0-12-security-hardening.html" />
 <meta property="og:site_name" content="Keyfold" />
-<meta property="og:title" content="Audited, hardened, signed: keyfold v0.12" />
-<meta property="og:description" content="What changed in keyfold after an independent security audit: every finding fixed across v0.11.1 to v0.12.1, plus signed charts, SLSA provenance and SBOMs." />
+<meta property="og:title" content="Audited, hardened, signed: Keyfold v0.12" />
+<meta property="og:description" content="What changed in Keyfold after an independent security audit: every finding fixed across v0.11.1 to v0.12.1, plus signed charts, SLSA provenance and SBOMs." />
 <meta property="og:image" content="https://keyfold.opscale.ir/assets/blog/v0-12-release.png" />
-<meta property="og:image:alt" content="keyfold v0.12.1: Audited. Hardened. Signed." />
+<meta property="og:image:alt" content="Keyfold v0.12.1: Audited. Hardened. Signed." />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Audited, hardened, signed: keyfold v0.12" />
-<meta name="twitter:description" content="What changed in keyfold after an independent security audit: every finding fixed across v0.11.1 to v0.12.1, plus signed charts, SLSA provenance and SBOMs." />
+<meta name="twitter:title" content="Audited, hardened, signed: Keyfold v0.12" />
+<meta name="twitter:description" content="What changed in Keyfold after an independent security audit: every finding fixed across v0.11.1 to v0.12.1, plus signed charts, SLSA provenance and SBOMs." />
 <meta name="twitter:image" content="https://keyfold.opscale.ir/assets/blog/v0-12-release.png" />
-<meta name="twitter:image:alt" content="keyfold v0.12.1: Audited. Hardened. Signed." />
+<meta name="twitter:image:alt" content="Keyfold v0.12.1: Audited. Hardened. Signed." />
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png" />
 <link rel="shortcut icon" href="/favicon.ico" />
@@ -52,20 +52,20 @@
 <header class="blog-head">
   <div class="container">
     <p class="eyebrow">Release · v0.12.1</p>
-    <h1>Audited, hardened, signed: what changed in keyfold after an independent security audit</h1>
-    <p class="meta"><time datetime="2026-12-02">2 December 2026</time> · The keyfold maintainers</p>
+    <h1>Audited, hardened, signed: what changed in Keyfold after an independent security audit</h1>
+    <p class="meta"><time datetime="2026-12-02">2 December 2026</time> · The Keyfold maintainers</p>
   </div>
 </header>
 <div class="container">
 <article class="prose">
 
 <figure>
-  <img src="/assets/blog/v0-12-release.png" width="1600" height="900" alt="keyfold v0.12.1: Audited. Hardened. Signed. Cosign-signed Helm chart, SLSA provenance for every binary, SPDX SBOM, Apache-2.0." />
+  <img src="/assets/blog/v0-12-release.png" width="1600" height="900" alt="Keyfold v0.12.1: Audited. Hardened. Signed. Cosign-signed Helm chart, SLSA provenance for every binary, SPDX SBOM, Apache-2.0." />
 </figure>
 
-<p>keyfold keeps Kubernetes secrets in Git, encrypted to every cluster that needs them and to an offline recovery key. A controller in each cluster turns them back into <code>Secret</code>s. Because the whole point is that ciphertext can sit in a repository many people can read, the code that encrypts, decrypts, and keeps plaintext out of Git has to hold up to scrutiny from people who are not us.</p>
+<p>Keyfold keeps Kubernetes secrets in Git, encrypted to every cluster that needs them and to an offline recovery key. A controller in each cluster turns them back into <code>Secret</code>s. Because the whole point is that ciphertext can sit in a repository many people can read, the code that encrypts, decrypts, and keeps plaintext out of Git has to hold up to scrutiny from people who are not us.</p>
 
-<p>So we asked for some. An independent reviewer audited keyfold v0.11.0 and reported their findings to us privately. Over three releases, <strong>v0.11.1</strong>, <strong>v0.12.0</strong> and <strong>v0.12.1</strong>, every finding is now fixed. This post covers what changed, what it means for you, and what comes next.</p>
+<p>So we asked for some. An independent reviewer audited Keyfold v0.11.0 and reported their findings to us privately. Over three releases, <strong>v0.11.1</strong>, <strong>v0.12.0</strong> and <strong>v0.12.1</strong>, every finding is now fixed. This post covers what changed, what it means for you, and what comes next.</p>
 
 <h2>What was fixed</h2>
 
@@ -110,10 +110,10 @@ cosign verify \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   ghcr.io/opscalehub/charts/keyfold:0.12.1</code></pre>
 
-<p>keyfold is now licensed under <strong>Apache-2.0</strong>, the same licence as Kubernetes and most CNCF projects, with an explicit patent grant.</p>
+<p>Keyfold is now licensed under <strong>Apache-2.0</strong>, the same licence as Kubernetes and most CNCF projects, with an explicit patent grant.</p>
 
 <figure>
-  <img src="/assets/blog/how-it-works.png" width="1600" height="900" alt="How keyfold works: I Seal, encrypt to named recipients including an offline recovery key. II Commit, a GitSecret is ciphertext you review and ship with GitOps. III Unseal, the in-cluster controller decrypts it into a Kubernetes Secret." loading="lazy" />
+  <img src="/assets/blog/how-it-works.png" width="1600" height="900" alt="How Keyfold works: I Seal, encrypt to named recipients including an offline recovery key. II Commit, a GitSecret is ciphertext you review and ship with GitOps. III Unseal, the in-cluster controller decrypts it into a Kubernetes Secret." loading="lazy" />
   <figcaption>The flow is unchanged. What changed is how much each step refuses.</figcaption>
 </figure>
 

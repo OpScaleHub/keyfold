@@ -12,7 +12,7 @@ entry and push is checked before it can merge.
 later commit deletes is still in the history, so it is still reported.
 
 - **It needs no key.** It checks that each protected file is a well-formed
-  keyfold envelope, and that Kubernetes manifests listed in
+  Keyfold envelope, and that Kubernetes manifests listed in
   `k8s_secret_paths` carry no plaintext values. This is the same check the
   `pre-push` hook makes. Plain `git keyfold verify` (without `--since`)
   goes further and authenticates every file at HEAD, so it needs the key.
@@ -53,10 +53,10 @@ jobs:
 
 The action:
 
-1. downloads `git-keyfold` for the runner from the keyfold release;
+1. downloads `git-keyfold` for the runner from the Keyfold release;
 2. checks its `.sha256` file;
 3. checks its SLSA build provenance with `gh attestation verify`. The
-   binary must have been built by keyfold's own release workflow;
+   binary must have been built by Keyfold's own release workflow;
 4. runs `git keyfold verify --since <base>`. The base is the pull
    request's base commit, the merge-queue base, or the push's previous
    tip. For a new branch it is the merge base with the default branch.

@@ -4,7 +4,7 @@
 
 ## Context
 
-keyfold has two encryption paths, and each has its own recipient list:
+Keyfold has two encryption paths, and each has its own recipient list:
 
 - a `GitSecret` is wrapped to the recipients chosen at sealing time,
   usually from a [keyring file](../architecture/keyring.md) with roles

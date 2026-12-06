@@ -121,7 +121,7 @@ is additive-only) and includes the migration from the pre-rename
 [CONTRIBUTING.md](CONTRIBUTING.md) · [GOVERNANCE.md](GOVERNANCE.md) ·
 [MAINTAINERS.md](MAINTAINERS.md) · [ROADMAP.md](ROADMAP.md) · [RELEASES.md](RELEASES.md) ·
 [ADOPTERS.md](ADOPTERS.md) · [Code of Conduct](CODE_OF_CONDUCT.md).
-Using keyfold? Add yourself to [ADOPTERS.md](ADOPTERS.md).
+Using Keyfold? Add yourself to [ADOPTERS.md](ADOPTERS.md).
 Website and blog: [keyfold.opscale.ir](https://keyfold.opscale.ir).
 
 ## License

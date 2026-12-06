@@ -23,31 +23,32 @@ html,body{margin:0;height:100%;background:#0B0F13;color:var(--ink);font-family:v
 .stage{width:1920px;height:1080px;position:relative;transform-origin:center center}
 section.slide{position:absolute;inset:0;padding:96px 128px 112px;background:var(--paper);display:none;flex-direction:column;gap:30px;overflow:hidden}
 section.slide.on{display:flex}
-section.dark{background:var(--ink);color:#ECE7DA}
+section.dark{background:var(--raise);border-left:28px solid var(--brass)}
+section.dark h1{color:var(--ink)}
 h1,h2,h3{font-family:var(--display);margin:0;font-weight:600;text-wrap:balance}
 h1{font-size:112px;line-height:1.02}
 h2{font-size:62px;line-height:1.08;max-width:1600px}
 h3{font-size:34px}
 p{margin:0;font-size:29px;line-height:1.45;color:var(--ink-soft);max-width:1560px}
-.dark p{color:#B9B2A0}
+
 .eyebrow{font-family:var(--mono);font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);font-weight:700}
-.dark .eyebrow{color:var(--brass-hi)}
+
 .lead{font-size:38px;color:var(--ink);line-height:1.4}
-.dark .lead{color:#ECE7DA}
+
 code,.mono{font-family:var(--mono)}
 p code,li code,td code{font-size:.86em;background:rgba(16,21,26,.07);padding:1px 7px;border-radius:4px}
-.dark p code,.dark li code{background:rgba(236,231,218,.1)}
+
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:40px}
 .cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
 .card{background:var(--raise);border:2px solid var(--line);border-top:8px solid var(--ink-soft);border-radius:6px;padding:30px 34px;display:flex;flex-direction:column;gap:14px}
 .card.brass{border-top-color:var(--brass)} .card.verd{border-top-color:var(--verd)} .card.rust{border-top-color:var(--rust)}
-.dark .card{background:#1A2129;border-color:#2C3640}
+
 .card p{font-size:25px}
 .tag{font-family:var(--mono);font-size:21px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
 .tag.brass{color:var(--brass)} .tag.verd{color:var(--verd)} .tag.rust{color:var(--rust)}
 ul.plain{margin:0;padding-left:30px}
 ul.plain li{font-size:26px;line-height:1.5;color:var(--ink-soft)}
-.dark ul.plain li{color:#B9B2A0}
+
 table{border-collapse:collapse;width:100%}
 th{text-align:left;font-family:var(--mono);font-size:21px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);padding:12px 18px;border-bottom:3px solid var(--ink)}
 td{font-size:25px;color:var(--ink-soft);padding:13px 18px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
@@ -55,9 +56,9 @@ td strong{color:var(--ink)}
 .diagram{width:1664px;height:auto;display:block}
 .big{font-family:var(--display);font-size:150px;line-height:1;color:var(--brass);font-weight:600}
 aside.note{margin-top:auto;font-family:var(--mono);font-size:20px;color:#6B7569;border-top:1px solid var(--line);padding-top:16px}
-.dark aside.note{color:#7E8A82;border-color:#2C3640}
+
 .foot{position:absolute;left:128px;right:128px;bottom:40px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:18px;color:#7B857A}
-.dark .foot{color:#5E6A62}
+
 .mark{color:var(--brass);font-family:var(--display);font-size:26px}
 @keyframes rise{from{opacity:0;transform:translateY(22px)}}
 .slide.on .card,.slide.on .diagram,.slide.on table{animation:rise .55s ease both}
@@ -69,6 +70,12 @@ aside.note{margin-top:auto;font-family:var(--mono);font-size:20px;color:#6B7569;
 .hud button,.hud a{background:#1A2129;color:#ECE7DA;border:1px solid #2C3640;border-radius:4px;padding:6px 12px;font:inherit;cursor:pointer;text-decoration:none}
 .progress{position:fixed;left:0;top:0;height:4px;background:var(--brass-hi);z-index:6;transition:width .25s}
 /* print: one slide per page */
+body.read{overflow:auto}
+body.read .deck{position:relative!important;display:block!important;inset:auto;overflow:hidden}
+body.read .stage{position:absolute;left:0;top:0}
+body.read .stage{transform-origin:top left;height:auto}
+body.read section.slide{display:flex;position:relative;margin-bottom:24px}
+body.read .hud,body.read .progress{display:none}
 @media print{
   @page{size:1920px 1080px;margin:0}
   html,body{overflow:visible;height:auto;background:none}
@@ -445,7 +452,7 @@ aside.note{margin-top:auto;font-family:var(--mono);font-size:20px;color:#6B7569;
     <div class="card verd"><p class="tag verd">Evidence</p><p>Independent adopters in ADOPTERS.md; a second external audit before 1.0.</p></div>
     <div class="card"><p class="tag">Community</p><p>CNCF Sandbox application; outside reviewers and contributors.</p></div>
   </div>
-  <p style="margin-top:auto;font-family:var(--mono);font-size:24px;color:#ECE7DA">github.com/OpScaleHub/keyfold · keyfold.opscale.ir</p>
+  <p style="margin-top:auto;font-family:var(--mono);font-size:24px;color:var(--ink)">github.com/OpScaleHub/keyfold · keyfold.opscale.ir</p>
 </section>
 
 </div></div>
@@ -472,6 +479,16 @@ aside.note{margin-top:auto;font-family:var(--mono);font-size:20px;color:#6B7569;
   });
   let cur = 0;
   function fit() {
+    const r = innerWidth / innerHeight;
+    const read = innerWidth < 900 || r < 1.25;
+    document.body.classList.toggle('read', read);
+    if (read) {
+      const k = innerWidth / 1920;
+      stage.style.transform = 'scale(' + k + ')';
+      stage.parentElement.style.height = (stage.offsetHeight * k) + 'px';
+      return;
+    }
+    stage.parentElement.style.height = '';
     const k = Math.min(innerWidth / 1920, innerHeight / 1080);
     stage.style.transform = 'scale(' + k + ')';
   }

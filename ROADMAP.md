@@ -58,9 +58,9 @@ format for two minor releases.
 
 ## CNCF
 
-The project intends to apply to the CNCF Sandbox once the "project
-readiness" milestone is met. The working draft of the application is in
-[docs/cncf/sandbox-application.md](docs/cncf/sandbox-application.md).
+Keyfold applied to the CNCF Sandbox on 2026-12-06:
+[cncf/sandbox#565](https://github.com/cncf/sandbox/issues/565). The answers
+are kept in [docs/cncf/sandbox-application.md](docs/cncf/sandbox-application.md).
 
 ## Not planned
 

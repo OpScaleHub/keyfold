@@ -1,10 +1,10 @@
 # Governance
 
 Keyfold is maintainer-led. Since December 2026 it has **three maintainers**
-([MAINTAINERS.md](MAINTAINERS.md)), one of them independent of OpScale. Most
+([MAINTAINERS.md](MAINTAINERS.md)), all contributing as individuals. Most
 contributions so far come from the lead maintainer. This document describes
-how the project actually runs. Growing the maintainer group beyond one
-organisation is an explicit goal (#161).
+how the project actually runs. Growing the maintainer group beyond the
+founders' circle is an explicit goal (#161).
 
 ## Roles
 
@@ -60,7 +60,8 @@ tenure requirement.
   security-response duty. An existing maintainer proposes the person in a
   public issue or PR to MAINTAINERS.md. The change takes effect after two
   weeks unless a maintainer objects, in which case it is decided as above.
-  Maintainers from organisations other than OpScaleHub are actively wanted.
+  Maintainers from outside the founders' circle are actively wanted.
+  OpScaleHub is only the GitHub organisation name, not a company.
 
 ## Stepping down and removal
 

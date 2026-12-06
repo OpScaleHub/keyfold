@@ -6,8 +6,8 @@ made and how someone becomes a maintainer.
 
 | Name | GitHub ID | Company/Organization | Areas |
 |---|---|---|---|
-| AliReza Taleghani | [@AliRezaTaleghani](https://github.com/AliRezaTaleghani) | OpScale | Lead maintainer; all areas, security response |
-| Moji Taleghani | [@mojitaleghani](https://github.com/mojitaleghani) | OpScale | Maintainer |
+| AliReza Taleghani | [@AliRezaTaleghani](https://github.com/AliRezaTaleghani) | Individual | Lead maintainer; all areas, security response |
+| Moji Taleghani | [@mojitaleghani](https://github.com/mojitaleghani) | Individual | Maintainer |
 | manawenuz | [@manawenuz](https://github.com/manawenuz) | Independent | Maintainer |
 
 ## Reviewers

@@ -1,6 +1,6 @@
 # Adopters
 
-Organisations and projects that use keyfold. Listing is voluntary. It helps
+Organisations and projects that use Keyfold. Listing is voluntary. It helps
 other people judge whether Keyfold fits their setup, and helps the project
 show that it is used in practice.
 

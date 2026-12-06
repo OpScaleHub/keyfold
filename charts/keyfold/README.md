@@ -97,6 +97,11 @@ Set `replicaCount` above 1 for availability; `leaderElection.enabled`
 (default `true`) is what keeps only one replica actually reconciling at a
 time — it's safe to leave enabled even at `replicaCount: 1`.
 
+With the webhook on, every replica serves admission (they share the CA in
+`<release>-webhook-ca`), and the chart adds a `PodDisruptionBudget` with
+`minAvailable: 1`. Two replicas keep GitSecret writes working through a
+node drain.
+
 ## Validating admission webhook
 
 `webhook.enabled: true` makes the controller also serve a validating

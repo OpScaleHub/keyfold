@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Added
+
+- **The admission webhook can run with more than one replica.** Every
+  replica's serving certificate is signed by the shared CA (v0.12.10), so the
+  chart no longer refuses `webhook.enabled` with `replicaCount > 1`. With
+  more than one replica it adds a PodDisruptionBudget (`minAvailable: 1`),
+  requires leader election, and passes `--webhook-require-persistent-ca` so
+  a replica fails to start rather than serve an untrusted certificate.
+
+### Changed
+
+- **Denials no longer show email addresses.** Since v0.12.10 a denial named
+  each key with its full user ID; on a shared cluster that showed platform
+  staff's emails to every tenant whose write was denied. It now gives the
+  role and the name only.
+
+## v0.12.10 — 2026-12-04
+
 ### Fixed
 
 - **Admission no longer fails after every controller restart.** The webhook

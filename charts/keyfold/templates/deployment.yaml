@@ -46,6 +46,9 @@ spec:
             - --enable-webhook
             - --webhook-service={{ include "keyfold.fullname" . }}-webhook
             - --webhook-config-name={{ include "keyfold.fullname" . }}
+            {{- if gt (int .Values.replicaCount) 1 }}
+            - --webhook-require-persistent-ca
+            {{- end }}
             {{- with .Values.webhook.recipientKeyring }}
             - --webhook-recipient-keyring={{ . }}
             {{- end }}

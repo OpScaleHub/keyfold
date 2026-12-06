@@ -182,8 +182,11 @@ func TestValidate_RolePolicy(t *testing.T) {
 		t.Fatalf("missing recovery role not refused: %v", err)
 	}
 	err = check(o, "tenant", ctrl, rec, hum)
-	if err == nil || !strings.Contains(err.Error(), "(human, Human <hum@example.test>)") {
-		t.Fatalf("want a denial naming the human key's role and user ID, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "(human, Human)") {
+		t.Fatalf("want a denial naming the human key's role and name, got %v", err)
+	}
+	if strings.Contains(err.Error(), "@") {
+		t.Fatalf("denial leaks an email address to the tenant: %v", err)
 	}
 
 	// A namespace without role annotations: no policy, unless there is a default.

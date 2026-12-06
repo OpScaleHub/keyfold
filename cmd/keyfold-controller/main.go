@@ -68,6 +68,7 @@ func run(args []string, environ []string) int {
 	webhookService := fs.String("webhook-service", "keyfold-webhook", "name of the Service fronting the webhook, for the self-signed serving cert SAN (env WEBHOOK_SERVICE)")
 	webhookConfigName := fs.String("webhook-config-name", "keyfold", "name of the ValidatingWebhookConfiguration to inject the self-signed CA into (env WEBHOOK_CONFIG_NAME)")
 	webhookKeyring := fs.String("webhook-recipient-keyring", "", "name of a ConfigMap in POD_NAMESPACE whose keyring.yaml lists every allowed recipient with its public key; the webhook then verifies which keys each encryptedKey is really wrapped to (env WEBHOOK_RECIPIENT_KEYRING)")
+	requirePersistentCA := fs.Bool("webhook-require-persistent-ca", false, "fail startup instead of falling back to a per-pod webhook CA when the CA Secret is unavailable; needed with more than one replica (env WEBHOOK_REQUIRE_PERSISTENT_CA)")
 	defaultRequiredRoles := fs.String("webhook-default-required-roles", "", "comma-separated roles every GitSecret must include a recipient of, in namespaces without their own role annotations; needs --webhook-recipient-keyring (env WEBHOOK_DEFAULT_REQUIRED_ROLES)")
 	defaultAllowedRoles := fs.String("webhook-default-allowed-roles", "", "comma-separated roles GitSecret recipients may have, in namespaces without their own role annotations; needs --webhook-recipient-keyring (env WEBHOOK_DEFAULT_ALLOWED_ROLES)")
 	servePubKeyAddr := fs.String("serve-pubkey-address", "", "if set, serve GET /pubkey (this controller's fingerprint + armored public key) on this address, e.g. :8082 (env SERVE_PUBKEY_ADDRESS)")
@@ -199,6 +200,10 @@ func run(args []string, environ []string) int {
 		// access to that Secret, fall back to a per-pod CA.
 		caSecret := firstNonEmpty(env["WEBHOOK_CA_SECRET"], firstNonEmpty(env["WEBHOOK_CONFIG_NAME"], *webhookConfigName)+"-webhook-ca")
 		webhookCerts, err = persistentWebhookCerts(svc, ns, caSecret)
+		if err != nil && (*requirePersistentCA || env["WEBHOOK_REQUIRE_PERSISTENT_CA"] == "true") {
+			setupLog.Error(err, "webhook CA Secret unavailable, and a per-pod CA would not be trusted with more than one replica", "secret", ns+"/"+caSecret)
+			return exitError
+		}
 		if err != nil {
 			setupLog.Error(err, "webhook CA Secret unavailable; using a per-pod CA (admission fails TLS after each restart until the new CA is injected)", "secret", ns+"/"+caSecret)
 			webhookCerts, err = gswebhook.GenerateCerts(svc, ns)

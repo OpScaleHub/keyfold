@@ -76,5 +76,6 @@ These are not built yet; they are noted here to invite discussion:
   resource. Health checks for `GitSecret` status could still be contributed:
   an Argo CD custom health check is documented in
   [guides/argo-cd.md](guides/argo-cd.md).
+
 - External Secrets Operator could read Keyfold-sealed data as a provider.
 - age recipients alongside GPG.

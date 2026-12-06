@@ -56,9 +56,10 @@ On every `CREATE` / `UPDATE` of a `GitSecret`:
    annotations replace the default; fingerprint annotations (checks 2 and 3)
    apply in addition. A role policy without a recipient keyring is refused.
 
-With check 4 on, denials name each key's role and user ID from the keyring,
-for example `ABCD… (human, Jane Doe <jane@example.com>)`, so a tenant can
-tell which key is meant.
+With check 4 on, denials name each key's role and the name from its user ID,
+for example `ABCD… (human, Jane Doe)`, so a tenant can tell which key is
+meant. The email address and comment are left out: denials reach every
+tenant on a shared cluster.
 
    Turning this on (or changing any webhook setting) is a rollout: for up to
    `webhook.preStopSeconds` the old pod still answers some admission calls
@@ -100,16 +101,14 @@ can already read the controller's GPG private key there. If the controller
 cannot read or create the Secret (a manual install without that RBAC), it logs
 an error and falls back to a per-pod CA, with the restart window above.
 
-**Requires `replicaCount: 1`.** The serving cert is per-pod and the
-`ValidatingWebhookConfiguration.caBundle` holds exactly one CA — the elected
-leader injects its own. Run more than one replica and the apiserver load-balances
-admission calls across pods whose certs the published CA does not vouch for, so
-`failurePolicy: Fail` rejects a fraction of `GitSecret` writes. The CA injector is
-leader-gated (`internal/webhook.caBundleInjector`) so a mis-scaled deployment is
-not also a write-storm on the cluster-scoped config, and the chart refuses
-`webhook.enabled` with `replicaCount > 1` outright. Multi-replica webhook HA needs
-a shared cert (cert-manager); reconcile HA via leader election is unaffected and
-does not need the webhook.
+**More than one replica (since v0.12.11).** Every replica signs its serving
+cert with the shared CA, so the apiserver can send an admission call to any of
+them. Only the leader injects the CA and reconciles. With `replicaCount > 1` the
+chart passes `--webhook-require-persistent-ca`, so a replica that cannot use the
+CA Secret fails to start instead of serving a cert the `caBundle` does not
+trust, adds a `PodDisruptionBudget` (`minAvailable: 1`), and requires
+`leaderElection.enabled`. Two replicas keep admission up through a node drain
+or the loss of one pod; one replica relies on the restart behaviour above.
 
 ## Enabling it
 

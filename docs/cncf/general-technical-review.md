@@ -20,7 +20,9 @@ the repository plus any one remaining key.
 - Several clusters from one repository: seal once to N cluster keys; adding
   or replacing a cluster rewraps a key, without re-encrypting values.
 - Disaster recovery from Git alone with an offline recovery key, rehearsed
-  in CI by [`examples/drills/recovery.sh`](../../examples/drills/).
+  in CI by [`examples/drills/recovery.sh`](../../examples/drills/), and
+  demonstrated end-to-end on two clusters in the maintainer-run
+  [v0.12.13 resilience study](../research/resilience-recovery/).
 
 **Additional use cases.** Encrypted files in any Git repository
 (`git keyfold`, outside Kubernetes); shared clusters where an admission

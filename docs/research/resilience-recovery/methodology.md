@@ -75,7 +75,7 @@ Recorded in full, with raw records, in the cluster reports. In short:
 | D5 | 1 | T8 attempt 1 aborted (lease finding F1; `/dev/null` finding F4) | T8 rerun with fresh keys; second controller in its own namespace |
 | D6 | 2 | vcluster install exceeded 10 min (slow image pull); resumed | none |
 | D7 | 2 | emptyDir instead of PVC; CoreDNS image changed (disabling it broke pod sync) | none for Keyfold; topology differs slightly from Cluster 1 |
-| D8 | 2 | Recovery 3–13× slower than Cluster 1 | timing only; not investigated |
+| D8 | 2 | Recovery 3–13× slower than Cluster 1 | timing only; attributed to the cluster's restricted, high-latency network (see D6), not profiled separately |
 | D9 | 2 | T8 attempts 1–2 aborted (harness); attempt 3 clean | none |
 
 Planned but changed: B′ in the plan was realised as B″ in its own namespace

@@ -232,3 +232,12 @@ An independent review of v0.11.0 was remediated publicly across v0.11.1 –
 v0.12.1, and a second full external audit is planned before 1.0
 ([audit scope](../security/audit-scope.md)). A one-page visual walkthrough
 is at <https://keyfold.opscale.ir/under-the-hood/>.
+
+Since filing, the maintainers ran an end-to-end recoverability study
+(v0.12.13) on two separately operated clusters: a separately provisioned
+controller recovered every test secret from Git plus its own key, through
+restarts, a reinstall and retirement of the old key, and bad keys or
+ciphertext failed closed. Hypotheses were fixed in advance; the harness and
+sanitized evidence are published. It is maintainer-run, not an independent
+audit: <https://keyfold.opscale.ir/research/resilience-recovery/>
+([source](../research/resilience-recovery/)).

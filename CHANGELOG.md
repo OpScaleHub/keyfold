@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Site: an "under the hood" slide walkthrough at `/under-the-hood/` (architecture, envelope, key lifecycle, multi-tenant admission, Git plugin, supply chain); the landing page now shows the latest release instead of a hard-coded version.
+
+## v0.12.11 — 2026-12-06
+
 ### Added
 
 - **The admission webhook can run with more than one replica.** Every

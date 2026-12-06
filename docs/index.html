@@ -67,6 +67,7 @@
       <a class="hide-narrow" href="#lifecycle">Clusters &amp; keys</a>
       <a class="hide-narrow" href="#security">Security</a>
       <a href="#install">Install</a>
+      <a href="/under-the-hood/">Under the hood</a>
       <a href="/blog/">Blog</a>
       <a href="https://github.com/OpScaleHub/keyfold" target="_blank" rel="noopener">GitHub</a>
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle color theme">
@@ -79,8 +80,8 @@
 
 <div class="announce" role="note">
   <div class="container">
-    <span class="tag">v0.12.1</span>
-    <a href="/blog/v0-12-security-hardening.html">Audited, hardened, signed: what changed after an independent security audit →</a>
+    <a class="tag" id="latest-release" href="https://github.com/OpScaleHub/keyfold/releases/latest" target="_blank" rel="noopener">v0.12.11</a>
+    <a href="/under-the-hood/">Keyfold under the hood: architecture, keys and multi-tenancy, in 19 slides →</a>
   </div>
 </div>
 
@@ -368,6 +369,16 @@ git keyfold adduser &lt;new-teammate&gt;                           <span class="
     })
     .catch(function(){});
 })();
+</script>
+<script>
+// The announcement names the latest release; the static text is the fallback.
+fetch('https://api.github.com/repos/OpScaleHub/keyfold/releases/latest')
+  .then(function (r) { return r.ok ? r.json() : null; })
+  .then(function (d) {
+    var el = document.getElementById('latest-release');
+    if (d && el && /^v\d+\.\d+\.\d+$/.test(d.tag_name)) { el.textContent = d.tag_name; el.href = d.html_url; }
+  })
+  .catch(function () {});
 </script>
 </body>
 </html>

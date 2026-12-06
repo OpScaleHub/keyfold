@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Keyfold under the hood: architecture, keys, multi-tenancy and trust</title>
+<meta name="description" content="A slide-style walkthrough of how Keyfold works: the envelope, the controller, recipient lifecycle, multi-tenant admission policy, the Git plugin and the supply chain." />
+<meta name="theme-color" content="#10151A" />
+<link rel="canonical" href="https://keyfold.opscale.ir/under-the-hood/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2310151A'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='30' fill='%23B8873F' text-anchor='middle'%3E%C2%A7%3C/text%3E%3C/svg%3E" />
+<style>
+/* Keyfold's own palette and type (docs/assets/site.css): paper, ink, brass, verdigris. */
+:root{
+  --ink:#10151A; --ink-soft:#3C4740; --paper:#E8ECE4; --raise:#F4F6F1; --line:#C7CEC0;
+  --brass:#96702F; --brass-hi:#B8873F; --verd:#3F6759; --verd-hi:#7FB09C; --rust:#9A4B32;
+  --display:"Iowan Old Style","Palatino Linotype",Palatino,"URW Palladio L","Book Antiqua",Georgia,"Noto Serif",serif;
+  --body:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,"Noto Sans",sans-serif;
+  --mono:"JetBrains Mono","SF Mono","Cascadia Code","Fira Code",ui-monospace,Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0B0F13;color:var(--ink);font-family:var(--body);overflow:hidden}
+.deck{position:fixed;inset:0;display:grid;place-items:center}
+.stage{width:1920px;height:1080px;position:relative;transform-origin:center center}
+section.slide{position:absolute;inset:0;padding:96px 128px 112px;background:var(--paper);display:none;flex-direction:column;gap:30px;overflow:hidden}
+section.slide.on{display:flex}
+section.dark{background:var(--ink);color:#ECE7DA}
+h1,h2,h3{font-family:var(--display);margin:0;font-weight:600;text-wrap:balance}
+h1{font-size:112px;line-height:1.02}
+h2{font-size:62px;line-height:1.08;max-width:1600px}
+h3{font-size:34px}
+p{margin:0;font-size:29px;line-height:1.45;color:var(--ink-soft);max-width:1560px}
+.dark p{color:#B9B2A0}
+.eyebrow{font-family:var(--mono);font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);font-weight:700}
+.dark .eyebrow{color:var(--brass-hi)}
+.lead{font-size:38px;color:var(--ink);line-height:1.4}
+.dark .lead{color:#ECE7DA}
+code,.mono{font-family:var(--mono)}
+p code,li code,td code{font-size:.86em;background:rgba(16,21,26,.07);padding:1px 7px;border-radius:4px}
+.dark p code,.dark li code{background:rgba(236,231,218,.1)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.card{background:var(--raise);border:2px solid var(--line);border-top:8px solid var(--ink-soft);border-radius:6px;padding:30px 34px;display:flex;flex-direction:column;gap:14px}
+.card.brass{border-top-color:var(--brass)} .card.verd{border-top-color:var(--verd)} .card.rust{border-top-color:var(--rust)}
+.dark .card{background:#1A2129;border-color:#2C3640}
+.card p{font-size:25px}
+.tag{font-family:var(--mono);font-size:21px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.tag.brass{color:var(--brass)} .tag.verd{color:var(--verd)} .tag.rust{color:var(--rust)}
+ul.plain{margin:0;padding-left:30px}
+ul.plain li{font-size:26px;line-height:1.5;color:var(--ink-soft)}
+.dark ul.plain li{color:#B9B2A0}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-family:var(--mono);font-size:21px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);padding:12px 18px;border-bottom:3px solid var(--ink)}
+td{font-size:25px;color:var(--ink-soft);padding:13px 18px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+td strong{color:var(--ink)}
+.diagram{width:1664px;height:auto;display:block}
+.big{font-family:var(--display);font-size:150px;line-height:1;color:var(--brass);font-weight:600}
+aside.note{margin-top:auto;font-family:var(--mono);font-size:20px;color:#6B7569;border-top:1px solid var(--line);padding-top:16px}
+.dark aside.note{color:#7E8A82;border-color:#2C3640}
+.foot{position:absolute;left:128px;right:128px;bottom:40px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:18px;color:#7B857A}
+.dark .foot{color:#5E6A62}
+.mark{color:var(--brass);font-family:var(--display);font-size:26px}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+.slide.on .card,.slide.on .diagram,.slide.on table{animation:rise .55s ease both}
+.slide.on .card:nth-child(2){animation-delay:.1s}.slide.on .card:nth-child(3){animation-delay:.2s}
+@media (prefers-reduced-motion:reduce){.slide.on *{animation:none!important}}
+/* controls */
+.hud{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:14px;justify-content:center;padding:10px;font:14px var(--mono);color:#9AA59B;z-index:5;opacity:.25;transition:opacity .2s}
+.hud:hover,.hud:focus-within{opacity:1}
+.hud button,.hud a{background:#1A2129;color:#ECE7DA;border:1px solid #2C3640;border-radius:4px;padding:6px 12px;font:inherit;cursor:pointer;text-decoration:none}
+.progress{position:fixed;left:0;top:0;height:4px;background:var(--brass-hi);z-index:6;transition:width .25s}
+/* print: one slide per page */
+@media print{
+  @page{size:1920px 1080px;margin:0}
+  html,body{overflow:visible;height:auto;background:none}
+  .deck{position:static;display:block}
+  .stage{transform:none!important;width:1920px;height:auto}
+  section.slide{display:flex!important;position:relative;width:1920px;height:1080px;page-break-after:always;break-after:page}
+  .hud,.progress{display:none}
+  .slide *{animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck"><div class="stage" id="stage">
+
+<!-- 1 · cover -->
+<section class="slide dark" id="cover" data-title="Cover">
+  <p class="eyebrow">Keyfold · under the hood</p>
+  <h1 style="margin-top:120px">Secrets in Git that survive<br>losing a key, or a cluster</h1>
+  <p class="lead" style="max-width:1400px">How Keyfold seals a value, who can open it, how a cluster turns it into a Secret, how a shared cluster keeps tenants apart, and what backs the release you install.</p>
+  <p style="margin-top:auto;font-family:var(--mono);font-size:22px"><span id="cover-version">v0.12.11</span> · Apache-2.0 · github.com/OpScaleHub/keyfold</p>
+  <aside class="note">Use ← → or space to move. Press P to print one slide per page.</aside>
+</section>
+
+<!-- 2 · what -->
+<section class="slide" id="what" data-title="What Keyfold is">
+  <p class="eyebrow">What it is</p>
+  <h2>Ciphertext lives in Git; several independent keys can open it</h2>
+  <div class="cols3" style="margin-top:20px">
+    <div class="card brass"><p class="tag brass">Seal · on a workstation</p><h3><code>keyfold seal</code></h3><p>Encrypts each value with a fresh content key, then wraps that key to every recipient: the cluster's controller, the people who maintain the secret, and an offline recovery key.</p></div>
+    <div class="card"><p class="tag">Store · in Git</p><h3>A <code>GitSecret</code> manifest</h3><p>Reviewed and merged like any manifest. The diff shows who can decrypt (<code>spec.recipients</code>) and which commit sealed it. No plaintext, no secret store to run.</p></div>
+    <div class="card verd"><p class="tag verd">Open · in the cluster</p><h3>The controller</h3><p>Unwraps the content key with its own private key and writes a plain <code>Secret</code> next to the object. No repo clone, no network call, no decrypt endpoint.</p></div>
+  </div>
+  <aside class="note">Not a runtime secret store and not a Vault replacement: it keeps Kubernetes Secrets reviewable in Git and recoverable without any single key.</aside>
+</section>
+
+<!-- 3 · architecture -->
+<section class="slide" id="arch" data-title="Architecture">
+  <p class="eyebrow">Architecture</p>
+  <h2>Three tools write it, Git carries it, one controller opens it</h2>
+  <svg class="diagram" viewBox="0 0 1664 640" role="img" aria-label="Workstation tools (keyfold, git-keyfold, kubectl-keyfold) write to a Git repository. A GitOps engine applies GitSecrets to the API server, which calls the admission webhook. The controller reads GitSecrets and writes Secrets. An offline recovery key sits outside everything.">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#10151A"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#96702F"/></marker></defs>
+    <g font-family="-apple-system,Segoe UI,Arial" font-size="20" fill="#10151A">
+      <!-- workstation -->
+      <rect x="0" y="40" width="380" height="380" rx="8" fill="#F4F6F1" stroke="#96702F" stroke-width="2.5"/>
+      <text x="22" y="76" font-weight="700" font-size="22">Operator workstation</text>
+      <rect x="22" y="100" width="336" height="76" rx="6" fill="#fff" stroke="#C7CEC0"/><text x="40" y="132" font-family="ui-monospace,monospace" font-weight="700">keyfold</text><text x="40" y="160" font-size="17" fill="#3C4740">seal · recipients · rekey · unseal</text>
+      <rect x="22" y="190" width="336" height="76" rx="6" fill="#fff" stroke="#C7CEC0"/><text x="40" y="222" font-family="ui-monospace,monospace" font-weight="700">git keyfold</text><text x="40" y="250" font-size="17" fill="#3C4740">whole-file encryption, hooks, verify</text>
+      <rect x="22" y="280" width="336" height="76" rx="6" fill="#fff" stroke="#C7CEC0"/><text x="40" y="312" font-family="ui-monospace,monospace" font-weight="700">kubectl keyfold</text><text x="40" y="340" font-size="17" fill="#3C4740">per-key values in a Secret manifest</text>
+      <text x="22" y="400" font-size="17" fill="#3C4740">keys: the operator's own GPG keyring</text>
+      <!-- git -->
+      <rect x="470" y="140" width="280" height="180" rx="8" fill="#fff" stroke="#10151A" stroke-width="2"/>
+      <text x="492" y="178" font-weight="700" font-size="22">Git repository</text>
+      <text x="492" y="210" font-size="18" fill="#3C4740">GitSecret manifests</text>
+      <text x="492" y="238" font-size="18" fill="#3C4740">encrypted files</text>
+      <text x="492" y="266" font-size="18" fill="#3C4740">keyring.yaml (public keys)</text>
+      <text x="492" y="294" font-size="18" fill="#3C4740">.keyfold.yml</text>
+      <line x1="380" y1="230" x2="462" y2="230" stroke="#10151A" stroke-width="2.5" marker-end="url(#a)"/>
+      <!-- gitops -->
+      <rect x="840" y="40" width="250" height="110" rx="8" fill="#fff" stroke="#C7CEC0"/>
+      <text x="862" y="78" font-weight="700">GitOps engine</text><text x="862" y="108" font-size="18" fill="#3C4740">Argo CD, Flux, or</text><text x="862" y="132" font-size="18" fill="#3C4740">kubectl apply</text>
+      <path d="M750 200 C800 200 800 95 832 95" fill="none" stroke="#10151A" stroke-width="2.5" marker-end="url(#a)"/>
+      <!-- cluster -->
+      <rect x="830" y="200" width="834" height="420" rx="10" fill="#E8ECE4" stroke="#3F6759" stroke-width="2.5"/>
+      <text x="1000" y="236" font-weight="700" font-size="22" fill="#3F6759">Kubernetes cluster</text>
+      <rect x="852" y="262" width="230" height="96" rx="6" fill="#fff" stroke="#C7CEC0"/><text x="872" y="298" font-weight="700">API server</text><text x="872" y="326" font-size="17" fill="#3C4740">stores GitSecret</text>
+      <rect x="1130" y="262" width="320" height="96" rx="6" fill="#fff" stroke="#96702F" stroke-width="2"/><text x="1150" y="298" font-weight="700">Admission webhook</text><text x="1150" y="326" font-size="17" fill="#3C4740">checks recipients, never decrypts</text>
+      <rect x="852" y="410" width="528" height="120" rx="6" fill="#fff" stroke="#3F6759" stroke-width="2"/><text x="872" y="446" font-weight="700">keyfold controller</text><text x="872" y="476" font-size="17" fill="#3C4740">private key in an isolated GNUPGHOME</text><text x="872" y="502" font-size="17" fill="#3C4740">unwraps the content key, opens values</text>
+      <rect x="1430" y="410" width="210" height="120" rx="6" fill="#fff" stroke="#10151A"/><text x="1450" y="446" font-weight="700">Secret</text><text x="1450" y="476" font-size="17" fill="#3C4740">same namespace,</text><text x="1450" y="500" font-size="17" fill="#3C4740">owned by the GitSecret</text>
+      <line x1="965" y1="150" x2="965" y2="254" stroke="#10151A" stroke-width="2.5" marker-end="url(#a)"/>
+      <line x1="1082" y1="310" x2="1122" y2="310" stroke="#96702F" stroke-width="2.5" marker-end="url(#ab)"/>
+      <line x1="965" y1="358" x2="965" y2="402" stroke="#10151A" stroke-width="2.5" marker-end="url(#a)"/>
+      <line x1="1380" y1="470" x2="1422" y2="470" stroke="#10151A" stroke-width="2.5" marker-end="url(#a)"/>
+      <text x="852" y="586" font-size="17" fill="#3C4740">Webhook and controller are one binary; the webhook is optional (webhook.enabled).</text>
+      <!-- recovery -->
+      <rect x="0" y="470" width="380" height="150" rx="8" fill="#10151A"/>
+      <text x="22" y="508" font-weight="700" font-size="22" fill="#ECE7DA">Offline recovery key</text>
+      <text x="22" y="540" font-size="18" fill="#B9B2A0">kept outside every cluster and</text>
+      <text x="22" y="566" font-size="18" fill="#B9B2A0">every daily keyring; can open</text>
+      <text x="22" y="592" font-size="18" fill="#B9B2A0">anything, from Git alone</text>
+    </g>
+  </svg>
+</section>
+
+<!-- 4 · envelope -->
+<section class="slide" id="envelope" data-title="The envelope">
+  <p class="eyebrow">The envelope</p>
+  <h2>One random key per secret, wrapped separately to each recipient</h2>
+  <svg class="diagram" viewBox="0 0 1664 470" role="img" aria-label="Each value is encrypted with an AEAD cipher under a 32-byte content key, with additional data binding namespace, name and key. The content key is GPG-wrapped once per recipient: controller, human, recovery.">
+    <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#10151A"/></marker></defs>
+    <g font-family="-apple-system,Segoe UI,Arial" font-size="20" fill="#10151A">
+      <rect x="0" y="20" width="300" height="190" rx="8" fill="#fff" stroke="#C7CEC0"/>
+      <text x="22" y="58" font-weight="700">Values</text>
+      <text x="22" y="94" font-family="ui-monospace,monospace" font-size="18">DB_USER=app</text>
+      <text x="22" y="124" font-family="ui-monospace,monospace" font-size="18">DB_PASSWORD=••••</text>
+      <text x="22" y="174" font-size="17" fill="#3C4740">never written to disk or Git</text>
+      <rect x="390" y="20" width="420" height="190" rx="8" fill="#F4F6F1" stroke="#96702F" stroke-width="2.5"/>
+      <text x="412" y="58" font-weight="700">AEAD, per value</text>
+      <text x="412" y="92" font-size="18">XChaCha20-Poly1305 · or AES-256-GCM</text>
+      <text x="412" y="124" font-size="18">additional data: <tspan font-family="ui-monospace,monospace">namespace/name/key</tspan></text>
+      <text x="412" y="156" font-size="18" fill="#3C4740">a value copied to another object</text>
+      <text x="412" y="182" font-size="18" fill="#3C4740">or namespace fails to decrypt</text>
+      <rect x="900" y="20" width="370" height="190" rx="8" fill="#fff" stroke="#10151A" stroke-width="2"/>
+      <text x="922" y="58" font-weight="700">spec.encryptedData</text>
+      <text x="922" y="94" font-size="18" fill="#3C4740">base64 of an envelope:</text>
+      <text x="922" y="124" font-family="ui-monospace,monospace" font-size="17">RENC · v · cipher · nonce</text>
+      <text x="922" y="152" font-family="ui-monospace,monospace" font-size="17">· ciphertext + tag</text>
+      <line x1="300" y1="115" x2="382" y2="115" stroke="#10151A" stroke-width="2.5" marker-end="url(#b)"/>
+      <line x1="810" y1="115" x2="892" y2="115" stroke="#10151A" stroke-width="2.5" marker-end="url(#b)"/>
+      <!-- content key -->
+      <rect x="390" y="270" width="420" height="80" rx="8" fill="#10151A"/>
+      <text x="412" y="318" font-weight="700" fill="#ECE7DA">content key · 32 random bytes</text>
+      <line x1="600" y1="210" x2="600" y2="262" stroke="#10151A" stroke-width="2.5" stroke-dasharray="6 5"/>
+      <!-- wraps -->
+      <g font-size="18">
+        <rect x="900" y="250" width="230" height="64" rx="6" fill="#fff" stroke="#3F6759" stroke-width="2"/><text x="918" y="290">wrapped → controller</text>
+        <rect x="900" y="326" width="230" height="64" rx="6" fill="#fff" stroke="#3C4740" stroke-width="2"/><text x="918" y="366">wrapped → human</text>
+        <rect x="900" y="402" width="230" height="64" rx="6" fill="#fff" stroke="#96702F" stroke-width="2"/><text x="918" y="442">wrapped → recovery</text>
+        <path d="M810 300 L892 282" stroke="#10151A" stroke-width="2.2" fill="none" marker-end="url(#b)"/>
+        <path d="M810 312 L892 358" stroke="#10151A" stroke-width="2.2" fill="none" marker-end="url(#b)"/>
+        <path d="M810 330 L892 432" stroke="#10151A" stroke-width="2.2" fill="none" marker-end="url(#b)"/>
+        <text x="1170" y="300">spec.encryptedKey: one GPG message,</text>
+        <text x="1170" y="330">one packet per recipient</text>
+        <text x="1170" y="380" fill="#3C4740">spec.recipients lists their full</text>
+        <text x="1170" y="410" fill="#3C4740">fingerprints, visible in review</text>
+      </g>
+    </g>
+  </svg>
+  <aside class="note">Any one recipient's private key opens every value. Adding or removing a recipient rewraps 32 bytes; the encryptedData values stay byte-identical. Spec and conformance vectors: docs/reference/format.md.</aside>
+</section>
+
+<!-- 5 · flow -->
+<section class="slide" id="flow" data-title="From seal to Secret">
+  <p class="eyebrow">From seal to Secret</p>
+  <h2>Five steps, and the cluster never asks anyone for anything</h2>
+  <table>
+    <tr><th style="width:70px">#</th><th style="width:360px">Step</th><th>What happens</th></tr>
+    <tr><td>1</td><td><strong>Seal</strong></td><td><code>keyfold seal --keyring keyring.yaml --from-literal …</code> writes a GitSecret, stamped with the source commit and repository.</td></tr>
+    <tr><td>2</td><td><strong>Review and merge</strong></td><td>The pull request shows the recipients and key names. Values stay opaque; <code>keyfold recipients list</code> names who can decrypt.</td></tr>
+    <tr><td>3</td><td><strong>Apply</strong></td><td>Argo CD, Flux or <code>kubectl apply</code>. To them it is an ordinary resource; nothing to configure.</td></tr>
+    <tr><td>4</td><td><strong>Admit</strong> (optional webhook)</td><td>Recipient count and, with a recipient keyring, the actual wrapped keys are checked against the namespace's policy. Reads packet headers only.</td></tr>
+    <tr><td>5</td><td><strong>Reconcile</strong></td><td>The controller unwraps the content key, opens each value with its own AAD, and writes the Secret. A failure keeps the last good Secret and reports <code>UnsealFailed</code>.</td></tr>
+  </table>
+  <aside class="note">No repository access, no outbound network, no endpoint that returns plaintext (ADR-0005). The controller's cache holds only the Secrets it manages.</aside>
+</section>
+
+<!-- 6 · section: keys -->
+<section class="slide dark" id="s-keys" data-title="Keys and clusters">
+  <p class="eyebrow">Part 2</p>
+  <h1 style="margin-top:220px">Keys and clusters</h1>
+  <p class="lead">Who holds a key, what each one is for, and why losing one is an inconvenience rather than an incident.</p>
+</section>
+
+<!-- 7 · roles -->
+<section class="slide" id="roles" data-title="Recipient roles">
+  <p class="eyebrow">Recipient roles</p>
+  <h2>Every recipient has a job; the keyring file says which</h2>
+  <table>
+    <tr><th style="width:250px">Role</th><th style="width:560px">Who holds it</th><th>What it is for</th></tr>
+    <tr><td><strong>controller</strong></td><td>One per cluster, in a Kubernetes Secret</td><td>Turns GitSecrets into Secrets. Losing the cluster loses nothing else.</td></tr>
+    <tr><td><strong>human</strong></td><td>The people who maintain the secret</td><td>Read, change and rewrap without the cluster.</td></tr>
+    <tr><td><strong>recovery</strong></td><td>Offline, outside every cluster and keyring</td><td>The backstop. Keyfold refuses to remove the last one without <code>--force</code>.</td></tr>
+    <tr><td><strong>deprecated</strong></td><td>A key being phased out</td><td>Still decrypts today; dropped at the next rewrap.</td></tr>
+  </table>
+  <div class="cols" style="margin-top:6px">
+    <div class="card brass"><p class="tag brass">One file, three uses</p><p><code>keyring.yaml</code> holds fingerprints, roles and public keys. Sealing, the Git plugin (<code>.keyfold.yml</code> <code>recipients:</code>) and the admission webhook all read the same file.</p></div>
+    <div class="card"><p class="tag">Public keys travel with it</p><p>Each entry's <code>publicKey</code> is checked to be exactly that fingerprint and is used without importing it into anyone's personal keyring.</p></div>
+  </div>
+</section>
+
+<!-- 8 · lifecycle -->
+<section class="slide" id="lifecycle" data-title="Changing who can read">
+  <p class="eyebrow">Lifecycle</p>
+  <h2>Rewrap, rekey and rotate are three different operations</h2>
+  <div class="cols3">
+    <div class="card verd"><p class="tag verd">Rewrap · add or remove a recipient</p><h3><code>recipients add|remove</code></h3><p>Wraps the same content key to a new set. Values stay byte-identical, so a new cluster costs one small diff. A removed recipient may still hold the old key: rewrap is not revocation.</p></div>
+    <div class="card brass"><p class="tag brass">Rekey · a new content key</p><h3><code>keyfold rekey</code></h3><p>Re-encrypts every value under a fresh content key. Use it when a recipient's key may be compromised, so future commits are safe from it.</p></div>
+    <div class="card rust"><p class="tag rust">Rotate · new secret values</p><h3>At the source</h3><p>Git history keeps old ciphertext forever. If a key leaked, change the actual passwords and tokens; nothing cryptographic can recall what was committed.</p></div>
+  </div>
+  <aside class="note">ADR-0004. The CLI says which of the three each command does, and warns when a rewrap is not enough.</aside>
+</section>
+
+<!-- 9 · recovery -->
+<section class="slide" id="recovery" data-title="When things are lost">
+  <p class="eyebrow">Disaster recovery</p>
+  <h2>Loss is recoverable from Git; compromise is contained by rotation</h2>
+  <table>
+    <tr><th style="width:470px">What happened</th><th>What you do</th></tr>
+    <tr><td><strong>Controller pod or Deployment gone</strong></td><td>Nothing. State is in Git plus the controller's key Secret; the next pod reconciles.</td></tr>
+    <tr><td><strong>Whole cluster lost</strong></td><td>New cluster, restore the controller key (or a new one plus a rewrap by any recipient), re-apply GitSecrets.</td></tr>
+    <tr><td><strong>One private key lost</strong></td><td>Any other recipient rewraps without it.</td></tr>
+    <tr><td><strong>One private key compromised</strong></td><td>Rewrap without it, rekey, and rotate the values that matter. Old commits stay exposed to that key.</td></tr>
+    <tr><td><strong>Every online key lost</strong></td><td>The offline recovery key opens everything from Git alone; <code>examples/drills/recovery.sh</code> rehearses it, in CI.</td></tr>
+  </table>
+</section>
+
+<!-- 10 · section: tenancy -->
+<section class="slide dark" id="s-tenancy" data-title="Multi-tenant clusters">
+  <p class="eyebrow">Part 3</p>
+  <h1 style="margin-top:220px">Shared clusters</h1>
+  <p class="lead">One controller, many teams: how admission keeps each namespace's secrets readable only by the keys the platform approved.</p>
+</section>
+
+<!-- 11 · tenancy topology -->
+<section class="slide" id="tenancy" data-title="Tenancy topology">
+  <p class="eyebrow">Topology · one shared controller</p>
+  <h2>Tenants are kept apart by binding and policy, not by extra pods</h2>
+  <svg class="diagram" viewBox="0 0 1664 560" role="img" aria-label="The keyfold-system namespace holds the controller, the webhook, the webhook CA Secret and the recipient keyring ConfigMap. Tenant namespaces carry role annotations or inherit the cluster default. Each GitSecret's values are bound to its own namespace.">
+    <g font-family="-apple-system,Segoe UI,Arial" font-size="19" fill="#10151A">
+      <rect x="0" y="0" width="1664" height="560" rx="10" fill="#F4F6F1" stroke="#10151A" stroke-width="2"/>
+      <text x="24" y="38" font-weight="700" font-size="22">One cluster</text>
+      <rect x="24" y="62" width="560" height="470" rx="8" fill="#fff" stroke="#3F6759" stroke-width="2.5"/>
+      <text x="44" y="98" font-weight="700" fill="#3F6759">keyfold-system · platform only</text>
+      <rect x="44" y="118" width="520" height="84" rx="6" fill="#E8ECE4" stroke="#C7CEC0"/><text x="62" y="152" font-weight="700">controller + webhook</text><text x="62" y="180" font-size="17" fill="#3C4740">1 or more replicas; one leader reconciles</text>
+      <rect x="44" y="216" width="520" height="84" rx="6" fill="#E8ECE4" stroke="#C7CEC0"/><text x="62" y="250" font-weight="700">controller GPG key (Secret)</text><text x="62" y="278" font-size="17" fill="#3C4740">shared: protect and rotate like any root key</text>
+      <rect x="44" y="314" width="520" height="84" rx="6" fill="#E8ECE4" stroke="#96702F" stroke-width="2"/><text x="62" y="348" font-weight="700">recipient keyring (ConfigMap)</text><text x="62" y="376" font-size="17" fill="#3C4740">every approved key, with role and public key</text>
+      <rect x="44" y="412" width="520" height="84" rx="6" fill="#E8ECE4" stroke="#C7CEC0"/><text x="62" y="446" font-weight="700">webhook CA (Secret)</text><text x="62" y="474" font-size="17" fill="#3C4740">survives restarts: admission never blinks</text>
+      <!-- tenants -->
+      <g>
+        <rect x="660" y="62" width="300" height="220" rx="8" fill="#fff" stroke="#3C4740"/>
+        <text x="680" y="98" font-weight="700">tenant-a-api</text>
+        <text x="680" y="128" font-size="16" font-family="ui-monospace,monospace" fill="#3C4740">no annotations</text>
+        <text x="680" y="156" font-size="17" fill="#3C4740">→ cluster default:</text>
+        <text x="680" y="182" font-size="17" fill="#3C4740">requires recovery</text>
+        <rect x="680" y="204" width="260" height="56" rx="5" fill="#E8ECE4"/><text x="696" y="238" font-size="17">GitSecret → Secret</text>
+      </g>
+      <g>
+        <rect x="990" y="62" width="300" height="220" rx="8" fill="#fff" stroke="#3C4740"/>
+        <text x="1010" y="98" font-weight="700">tenant-b-web</text>
+        <text x="1010" y="128" font-size="16" font-family="ui-monospace,monospace" fill="#3C4740">allowed-roles:</text>
+        <text x="1010" y="154" font-size="16" font-family="ui-monospace,monospace" fill="#3C4740">controller,recovery</text>
+        <text x="1010" y="182" font-size="17" fill="#3C4740">(its own policy)</text>
+        <rect x="1010" y="204" width="260" height="56" rx="5" fill="#E8ECE4"/><text x="1026" y="238" font-size="17">GitSecret → Secret</text>
+      </g>
+      <g>
+        <rect x="1320" y="62" width="320" height="220" rx="8" fill="#fff" stroke="#3C4740"/>
+        <text x="1340" y="98" font-weight="700">platform-prod</text>
+        <text x="1340" y="128" font-size="16" font-family="ui-monospace,monospace" fill="#3C4740">required-recipients:</text>
+        <text x="1340" y="154" font-size="16" font-family="ui-monospace,monospace" fill="#3C4740">&lt;recovery fpr&gt;</text>
+        <text x="1340" y="182" font-size="17" fill="#3C4740">(fingerprint form)</text>
+        <rect x="1340" y="204" width="280" height="56" rx="5" fill="#E8ECE4"/><text x="1356" y="238" font-size="17">GitSecret → Secret</text>
+      </g>
+      <rect x="660" y="310" width="980" height="222" rx="8" fill="#10151A"/>
+      <text x="684" y="350" font-weight="700" fill="#ECE7DA" font-size="21">Why a copied secret is useless elsewhere</text>
+      <text x="684" y="386" fill="#B9B2A0">Each value's additional data is namespace/name/key. A tenant who copies another</text>
+      <text x="684" y="414" fill="#B9B2A0">tenant's GitSecret into its own namespace gets UnsealFailed, not a Secret.</text>
+      <text x="684" y="458" font-weight="700" fill="#ECE7DA" font-size="21">Why a tenant cannot seal to an outsider</text>
+      <text x="684" y="494" fill="#B9B2A0">The webhook checks the keys each object is really wrapped to against the policy.</text>
+    </g>
+  </svg>
+  <aside class="note">ADR-0009. Alternatives rejected: a controller per tenant (a pod each), one process holding many keys (no better isolation), keyrings read from tenant-writable cluster state.</aside>
+</section>
+
+<!-- 12 · admission -->
+<section class="slide" id="admission" data-title="Admission checks">
+  <p class="eyebrow">Admission · in order</p>
+  <h2>Five checks, all on packet headers, none on plaintext</h2>
+  <table>
+    <tr><th style="width:70px">#</th><th style="width:470px">Check</th><th>Refuses</th></tr>
+    <tr><td>1</td><td><strong>Count</strong></td><td>a <code>spec.recipients</code> list whose length differs from the wrapped key's recipient packets</td></tr>
+    <tr><td>2</td><td><strong>Verified recipients</strong> · <code>recipientKeyring</code></td><td>a wrapped key not in the keyring, a hidden recipient, a declared key the blob is not wrapped to (closes a same-count substitution, threat T11)</td></tr>
+    <tr><td>3</td><td><strong>Required fingerprints</strong></td><td>a missing <code>required-recipients</code> key, e.g. the namespace's recovery key</td></tr>
+    <tr><td>4</td><td><strong>Allowed fingerprints</strong></td><td>any recipient not on <code>allowed-recipients</code></td></tr>
+    <tr><td>5</td><td><strong>Roles</strong> · namespace or cluster default</td><td>no recipient of a required role, or one with a role not allowed</td></tr>
+  </table>
+  <p style="font-family:var(--mono);font-size:22px;background:#fff;border:1px solid var(--line);padding:16px 20px;border-radius:6px">namespace tenant-b-web allows only recipients with role(s) controller, recovery; not allowed: 6372…0244BAD7 (human, Jane Doe)</p>
+  <aside class="note">Denials name role and name, never an email. The webhook fails closed if it cannot read its keyring.</aside>
+</section>
+
+<!-- 13 · who does what -->
+<section class="slide" id="split" data-title="Who does what">
+  <p class="eyebrow">Responsibilities</p>
+  <h2>Keyfold enforces the policy; the platform decides it and guards it</h2>
+  <div class="cols">
+    <div class="card verd"><p class="tag verd">Keyfold does</p>
+      <ul class="plain">
+        <li>Binds every value to its namespace, name and key</li>
+        <li>Verifies the keys each object is really wrapped to</li>
+        <li>Applies namespace and cluster-default policy by fingerprint or role</li>
+        <li>Keeps admission available through restarts, upgrades and node drains</li>
+        <li>Never decrypts on the admission path, never serves plaintext</li>
+      </ul></div>
+    <div class="card brass"><p class="tag brass">The platform does</p>
+      <ul class="plain">
+        <li>Keeps tenants from editing their own Namespace objects</li>
+        <li>Keeps the keyring ConfigMap and keyfold-system tenant-proof</li>
+        <li>Protects and rotates the shared controller key</li>
+        <li>Holds the recovery key offline and runs the drill</li>
+        <li>Chooses the default: e.g. required <code>recovery</code>, allowed <code>controller,recovery</code></li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- 14 · availability -->
+<section class="slide" id="ha" data-title="Admission availability">
+  <p class="eyebrow">Availability</p>
+  <h2>A restart, an upgrade or a lost node does not block a single write</h2>
+  <div class="cols3">
+    <div class="card"><p class="tag">Before v0.12.10</p><h3>Per-pod CA</h3><p>A new pod served a certificate the webhook config did not trust until it won the leader lease: about 30 s of rejected writes on every restart.</p></div>
+    <div class="card verd"><p class="tag verd">Now · persisted CA</p><h3><code>&lt;release&gt;-webhook-ca</code></h3><p>Every pod signs its serving certificate with the same CA, so the published bundle is always valid. A short pre-stop pause lets traffic drain before a pod's port closes.</p></div>
+    <div class="card brass"><p class="tag brass">Now · replicas</p><h3><code>replicaCount: 2</code></h3><p>All replicas serve admission; one leader reconciles. The chart adds a PodDisruptionBudget and refuses any replica that cannot use the shared CA.</p></div>
+  </div>
+  <aside class="note">Measured in a field evaluation: 0 of 672 writes rejected across an upgrade and a forced restart. CI checks the first write after a restart and twelve writes across two replicas.</aside>
+</section>
+
+<!-- 15 · section: git -->
+<section class="slide dark" id="s-git" data-title="Files in any repository">
+  <p class="eyebrow">Part 4</p>
+  <h1 style="margin-top:220px">Encrypted files, any repository</h1>
+  <p class="lead">The same envelope, for config files outside Kubernetes: transparent in your working tree, ciphertext in Git, checked in CI without a key.</p>
+</section>
+
+<!-- 16 · git plugin -->
+<section class="slide" id="git" data-title="The Git plugin">
+  <p class="eyebrow">git keyfold</p>
+  <h2>Plaintext stays local; Git, hooks and CI only ever see ciphertext</h2>
+  <div class="cols">
+    <div class="card"><p class="tag">In the repository</p>
+      <ul class="plain">
+        <li><code>.keyfold.yml</code> lists the paths to encrypt</li>
+        <li>A repository key, wrapped to recipients from the keyring file by role</li>
+        <li><code>unlock</code> / <code>lock</code> for a working session</li>
+        <li>pre-commit and pre-push hooks refuse plaintext, fail closed</li>
+      </ul></div>
+    <div class="card verd"><p class="tag verd">In CI, without any key</p>
+      <ul class="plain">
+        <li><code>git keyfold verify --since &lt;base&gt;</code> checks every commit in a range</li>
+        <li><code>git keyfold status --check</code> fails when recipients drift from the keyring</li>
+        <li>A composite GitHub Action verifies the release, then runs both</li>
+      </ul></div>
+  </div>
+  <aside class="note">ADR-0008: one recipient list for GitSecrets and the Git plugin, so joining or leaving the team is one change, not two.</aside>
+</section>
+
+<!-- 17 · trust -->
+<section class="slide" id="trust" data-title="Supply chain and evidence">
+  <p class="eyebrow">Trust</p>
+  <h2>What backs the binary, image and chart you install</h2>
+  <div class="cols3">
+    <div class="card brass"><p class="tag brass">Release</p><ul class="plain"><li>SLSA provenance for every binary</li><li>Signed image and chart, with SBOM</li><li>Checksums plus <code>gh attestation verify</code></li></ul></div>
+    <div class="card verd"><p class="tag verd">Code</p><ul class="plain"><li>CodeQL and weekly fuzzing</li><li>kind end-to-end suite on every PR</li><li>Format spec with conformance vectors, used by a third-party sealer</li></ul></div>
+    <div class="card"><p class="tag">Project</p><ul class="plain"><li>OpenSSF Scorecard 8.2, Best Practices passing</li><li>Independent security audit (v0.11)</li><li>DCO; Artifact Hub verified publisher</li></ul></div>
+  </div>
+</section>
+
+<!-- 18 · limits -->
+<section class="slide" id="limits" data-title="Honest limits">
+  <p class="eyebrow">Threat model</p>
+  <h2>What it defends, and what it deliberately does not</h2>
+  <div class="cols">
+    <div class="card verd"><p class="tag verd">Defends</p><ul class="plain">
+      <li>Losing any one key, controller or cluster</li>
+      <li>Plaintext reaching Git (hooks, verify)</li>
+      <li>Ciphertext replayed into another object or namespace</li>
+      <li>Sealing to an unapproved key, with verified recipients</li>
+      <li>Plaintext in logs, events, status or metrics</li></ul></div>
+    <div class="card rust"><p class="tag rust">Does not</p><ul class="plain">
+      <li>A malicious cluster administrator</li>
+      <li>A compromised operator workstation</li>
+      <li>Recalling ciphertext already in Git history</li>
+      <li>Hiding key names or the number of recipients</li>
+      <li>Replacing a runtime secret store</li></ul></div>
+  </div>
+  <aside class="note">docs/security/threat-model.md lists every threat, its status, and the open items.</aside>
+</section>
+
+<!-- 19 · next -->
+<section class="slide dark" id="next" data-title="What is next">
+  <p class="eyebrow">Next</p>
+  <h2>From working software to a project others depend on</h2>
+  <div class="cols3" style="margin-top:20px">
+    <div class="card brass"><p class="tag brass">API</p><p><code>GitSecret</code> to <code>v1beta1</code> with a conversion webhook; envelope format frozen.</p></div>
+    <div class="card verd"><p class="tag verd">Evidence</p><p>Independent adopters in ADOPTERS.md; a second external audit before 1.0.</p></div>
+    <div class="card"><p class="tag">Community</p><p>CNCF Sandbox application; outside reviewers and contributors.</p></div>
+  </div>
+  <p style="margin-top:auto;font-family:var(--mono);font-size:24px;color:#ECE7DA">github.com/OpScaleHub/keyfold · keyfold.opscale.ir</p>
+</section>
+
+</div></div>
+
+<div class="hud" role="toolbar" aria-label="Slide controls">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span id="count" aria-live="polite">1 / 1</span>
+  <button id="next-btn" aria-label="Next slide">→</button>
+  <button id="print" aria-label="Print or save as PDF">PDF</button>
+  <a href="/">keyfold.opscale.ir</a>
+</div>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('section.slide')];
+  const stage = document.getElementById('stage');
+  const count = document.getElementById('count');
+  const bar = document.getElementById('progress');
+  slides.forEach((s, i) => {
+    const f = document.createElement('div');
+    f.className = 'foot';
+    f.innerHTML = '<span><span class="mark">§</span> Keyfold · under the hood</span><span>' + (i + 1) + ' / ' + slides.length + '</span>';
+    if (i) s.appendChild(f);
+  });
+  let cur = 0;
+  function fit() {
+    const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = 'scale(' + k + ')';
+  }
+  function show(i, push) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, j) => s.classList.toggle('on', j === cur));
+    count.textContent = (cur + 1) + ' / ' + slides.length;
+    bar.style.width = ((cur + 1) / slides.length * 100) + '%';
+    document.title = slides[cur].dataset.title + ' · Keyfold under the hood';
+    if (push !== false) history.replaceState(null, '', '#' + slides[cur].id);
+  }
+  const fromHash = () => Math.max(0, slides.findIndex(s => '#' + s.id === location.hash));
+  addEventListener('resize', fit);
+  addEventListener('hashchange', () => show(fromHash(), false));
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'p' || e.key === 'P') print();
+  });
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 40) show(cur + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+  document.getElementById('prev').onclick = () => show(cur - 1);
+  document.getElementById('next-btn').onclick = () => show(cur + 1);
+  document.getElementById('print').onclick = () => print();
+  fit(); show(fromHash(), false);
+  // The cover names the latest release; the static text is the fallback.
+  fetch('https://api.github.com/repos/OpScaleHub/keyfold/releases/latest')
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if (d && /^v\d+\.\d+\.\d+$/.test(d.tag_name)) document.getElementById('cover-version').textContent = d.tag_name; })
+    .catch(() => {});
+})();
+</script>
+</body>
+</html>

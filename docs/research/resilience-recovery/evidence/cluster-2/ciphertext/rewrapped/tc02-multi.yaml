@@ -1,0 +1,33 @@
+apiVersion: keyfold.opscalehub.io/v1alpha1
+kind: GitSecret
+metadata:
+  annotations:
+    keyfold.opscalehub.io/recipient-roles: 8305555AED4F971B64C5DD29B6CDBC396DF84EA6:controller
+    keyfold.opscalehub.io/source-repo: git@github.com:OpScaleHub/keyfold.git
+    keyfold.opscalehub.io/source-revision: 236b4d95f1e0f0880d8033f3a861fa2b45a7bba3
+  name: tc02-multi
+  namespace: study
+spec:
+  encryptedData:
+    API_TOKEN: UkVOQwEReGNoYWNoYTIwcG9seTEzMDWIIYS4Z6ACbvrw3ZhvEccrGvotp39O+fHTMtBPiroYXXP5FpUWFYk311KiJRsEng0uoGuIaotGMmEqYCHCCpnSO9basFxPGxw8SEnLeVaWfBmIXa7iM34Z911oU74Z1VB8BFbh
+    DB_PASSWORD: UkVOQwEReGNoYWNoYTIwcG9seTEzMDVSlSPz4/4Y+Eo2bDZCYEmLvY7AM7TJkXBJuzwSDrdM+wIhsjqmDmHEgS0dIkxRhbRDMFGk8uFKg86HMN2jAHuSDhrKp8GhXxtxSjRsObeWENC8c0KJGfWhN4zw/HMeuntLFotN
+    DB_USER: UkVOQwEReGNoYWNoYTIwcG9seTEzMDXKZ9Mm2E1qwrC4qL1hLjByKdG8x0n1MzUJUBXLqlyoh8wP0KV9xzGz9HSerDgyB5mlim9DvUChElzI/zzT1ygD7jjS+jAmhdvEBRoHd68/FVLAB3pyC9hZYPcK+QaLpVHtLbl+
+    ca.crt: UkVOQwEReGNoYWNoYTIwcG9seTEzMDV6HKAF/NJ62nKRrMoeVaxXERJpz14AEFr0ZVZ8VNFUqMZA1iOPWRCZxhS7/p/Iw0Jo6WR4ApTsG4ppUED7fXfqfjIkv9A1VxrSvl+Q8yIWN5xKtnPV2cFDpjjcnJLZlp720xPu
+    config.json: UkVOQwEReGNoYWNoYTIwcG9seTEzMDVCM57KAC6kb9aVOSg5DvEac9ulorIEN2fSwlO8oI8W1DWV5IdQ33ENeSp0O6Dh8k9c/r6zNFQW+v+Xako84KzO4Q6F7LbM5D0o4/PzqB82U9mqjB1v1f9rHlBML5S0ygpILSqu
+  encryptedKey: |
+    -----BEGIN PGP MESSAGE-----
+
+    hF4D3NgdBCzpWDMSAQdA0dFqTWYugBD9KFBgAndWcynQSM/XCO8+DrK2nQLnmUIw
+    mv7i5ZOv3N0ZJg6rJaATBxZl30sGsmO+dDF8/86Kt1HfrvzbWPISX5jPZn4SPIoh
+    hF4D/ZBcmCXXbxESAQdAy2sMJFfF1ZwpWnMZGRcP5Lt8CqzuFKm1N+8xz0wSwiEw
+    hXAwldg+ZNYXc0BFcUYAuwqG7+F3vhZBuw0MRWg7Z//ql/tc3Z/+CWd5EEzq2+p7
+    hF4DnWZXDvhWG4ESAQdADs6+mMMwmYZj7GS8b51vPll800Va1EUixb6hfD2nZ1ow
+    Zu1sJ4N3a6VgrLDf8Uy8Upokl1FvTsbr3a9xVu3DRcyXRwC5nXYcXN7Y8ViRX60W
+    0lwByUgTnPFTTroi03G0uAAFrkhq2dl3yJ4Mfg1JnV6dOBqagU/nsJ4TE0XzHwik
+    uZUDV5HGWOj2648mRrnVPLfuOwExrS6pN7phJ7nbcgkR5QXJ8WMvDmV6kAPi4Q==
+    =jeKE
+    -----END PGP MESSAGE-----
+  recipients:
+  - 76174B6D7FB88AC4DA3BF58F7F9A50D419BF7B05
+  - 8305555AED4F971B64C5DD29B6CDBC396DF84EA6
+  - CB986B959E9C753F38F95178279B1F9486940E3C

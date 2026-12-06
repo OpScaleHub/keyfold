@@ -1,0 +1,26 @@
+apiVersion: keyfold.opscalehub.io/v1alpha1
+kind: GitSecret
+metadata:
+  annotations:
+    keyfold.opscalehub.io/recipient-roles: 940FE111AF7C65618EBA8755E7C84D084A93E9AF:controller
+    keyfold.opscalehub.io/source-repo: git@github.com:OpScaleHub/keyfold.git
+    keyfold.opscalehub.io/source-revision: 236b4d95f1e0f0880d8033f3a861fa2b45a7bba3
+  name: tc08-retire
+  namespace: study-retire
+spec:
+  encryptedData:
+    token: UkVOQwEReGNoYWNoYTIwcG9seTEzMDXUfKvDav4SPlAAahNAzc+kehSs9/TuCSGfyWX7Zat683TUBQ3zVtxY1D9U7/x5TQPwsv4JUHxfI/WH/bJ3oajv9wQ88See5j68I/gUR5219trI7SJ+/g9I9aPsouoUjO4b
+  encryptedKey: |
+    -----BEGIN PGP MESSAGE-----
+
+    hF4DMbLgNoTCRHYSAQdAjwgobzYTRQ/B/Qo+CfnY6khPME97pCvGmg2nrrahiz0w
+    H8HrA9Jq2UNZ55LTAMQ+j7ti60/IeZMCdnuny0Vxil6ajV7BlH75NDoQifys7fCy
+    hF4DQjdwk+bPXL8SAQdAuD3VLtoKxy9XiXoNE+8/rF5IOHjPeJjzwOwI8SeOlC0w
+    cB7KIsuCVQheDvJrI/WhoLTtRulzalIYafZ2uwSliyDdD9pseYXu6sh1NyWOlxm6
+    0l4BGbPbyv5MtRAocrklYCQNy/5lpWsRks9+/Ve3wlAAsWtLAYlt/OYtYzQI0/h7
+    JDJLqv3/CxfbRe51K44tte7GD9xEbNTpw4UCZit/QUCPrbayf1FgyxtQn9ItoL7X
+    =pjVz
+    -----END PGP MESSAGE-----
+  recipients:
+  - 940FE111AF7C65618EBA8755E7C84D084A93E9AF
+  - DA227928AD97E80E68AFDF825BA0B298EC682078

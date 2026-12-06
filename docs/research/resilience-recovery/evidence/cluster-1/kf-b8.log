@@ -1,0 +1,11 @@
+{"level":"info","ts":"2026-12-06T17:59:39Z","logger":"setup","msg":"cache confined to namespaces","namespaces":["study-retire"]}
+{"level":"info","ts":"2026-12-06T17:59:39Z","logger":"setup","msg":"starting manager","version":"v0.12.13","fingerprint":"940FE111AF7C65618EBA8755E7C84D084A93E9AF"}
+{"level":"info","ts":"2026-12-06T17:59:39Z","logger":"controller-runtime.metrics","msg":"Starting metrics server"}
+{"level":"info","ts":"2026-12-06T17:59:39Z","msg":"starting server","name":"health probe","addr":"[::]:8081"}
+{"level":"info","ts":"2026-12-06T17:59:39Z","logger":"leaderelection","msg":"Attempting to acquire leader lease...","lock":"keyfold-study-ctrl-b8/keyfold-controller.keyfold.opscalehub.io"}
+{"level":"info","ts":"2026-12-06T17:59:39Z","logger":"controller-runtime.metrics","msg":"Serving metrics server","bindAddress":":8443","secure":true}
+{"level":"info","ts":"2026-12-06T18:00:06Z","logger":"leaderelection","msg":"Successfully acquired lease","lock":"keyfold-study-ctrl-b8/keyfold-controller.keyfold.opscalehub.io"}
+{"level":"info","ts":"2026-12-06T18:00:06Z","msg":"Starting EventSource","controller":"gitsecret","controllerGroup":"keyfold.opscalehub.io","controllerKind":"GitSecret","source":"kind source: *v1.Secret"}
+{"level":"info","ts":"2026-12-06T18:00:06Z","msg":"Starting EventSource","controller":"gitsecret","controllerGroup":"keyfold.opscalehub.io","controllerKind":"GitSecret","source":"kind source: *v1alpha1.GitSecret"}
+{"level":"info","ts":"2026-12-06T18:00:07Z","msg":"Starting Controller","controller":"gitsecret","controllerGroup":"keyfold.opscalehub.io","controllerKind":"GitSecret"}
+{"level":"info","ts":"2026-12-06T18:00:07Z","msg":"Starting workers","controller":"gitsecret","controllerGroup":"keyfold.opscalehub.io","controllerKind":"GitSecret","worker count":1}

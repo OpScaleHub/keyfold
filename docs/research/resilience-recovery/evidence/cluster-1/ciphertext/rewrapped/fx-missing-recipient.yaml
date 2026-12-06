@@ -1,0 +1,25 @@
+apiVersion: keyfold.opscalehub.io/v1alpha1
+kind: GitSecret
+metadata:
+  annotations:
+    keyfold.opscalehub.io/source-repo: git@github.com:OpScaleHub/keyfold.git
+    keyfold.opscalehub.io/source-revision: 236b4d95f1e0f0880d8033f3a861fa2b45a7bba3
+  name: fx-missing-recipient
+  namespace: study
+spec:
+  encryptedData:
+    token: UkVOQwEReGNoYWNoYTIwcG9seTEzMDXHmsrYG+acNa1SPNbmM8OFOuFfCE3yFq5+Nw4hn1GgnhpPt9k6ipnKCTUtkYgD7y0ddxbN1Fu5RknjVe+raxIZitfDLjBgZ+AZxepR7az8+N8Hc+Uu1wkS0lfn3TJ0AYg0
+  encryptedKey: |
+    -----BEGIN PGP MESSAGE-----
+
+    hF4DVzrvwfQYIIASAQdAzOquuYTgu18AxD5vE1WDQ9Cca76Q+HFriHfEf/SouWIw
+    uBeBz1c5tSjgvf/dJ5BlCErFLL6zUHsKNNt/t2JmFEHUd13JGYpG9vQyUGyswTyt
+    hF4DQjdwk+bPXL8SAQdA/n/TumOsWdCTX2j6as3oTdVFNGOB7zfPR4TQY+FUtX8w
+    s2OVsKBAviWCr5sSCvLKafH9DY8ZoLh+ebcyZcVwGRZXpSuRgQd48uW2Nma0N3Ph
+    0l4BidnyAz6iJ4IdmWQodcGhDsoPnFrpQzDyXOebmWgjxemLQr0mqeQrtWxD1oi0
+    Nkgkm7HBU8f8Yc5nhhLGNcAm2Jo9cI4AMLKGrfgvMvv8uFJ/ZRg9vcnfVA5T6Xag
+    =S3OS
+    -----END PGP MESSAGE-----
+  recipients:
+  - 314A8F6ACE78D62C4D3662D779E1B9050E434117
+  - DA227928AD97E80E68AFDF825BA0B298EC682078

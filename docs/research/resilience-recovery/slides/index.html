@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Proving recoverability: Keyfold resilience study (slides)</title>
+<meta name="description" content="Slides: an end-to-end resilience study of Keyfold v0.12.13 on two Kubernetes clusters. Independent recovery, restart and reinstall, key retirement and fail-closed behaviour." />
+<meta name="theme-color" content="#10151A" />
+<link rel="canonical" href="https://keyfold.opscale.ir/research/resilience-recovery/slides/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2310151A'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='30' fill='%23B8873F' text-anchor='middle'%3E%C2%A7%3C/text%3E%3C/svg%3E" />
+<style>
+/* Keyfold's own palette and type (docs/assets/site.css): paper, ink, brass, verdigris. */
+:root{
+  --ink:#10151A; --ink-soft:#3C4740; --paper:#E8ECE4; --raise:#F4F6F1; --line:#C7CEC0;
+  --brass:#96702F; --brass-hi:#B8873F; --verd:#3F6759; --verd-hi:#7FB09C; --rust:#9A4B32;
+  --display:"Iowan Old Style","Palatino Linotype",Palatino,"URW Palladio L","Book Antiqua",Georgia,"Noto Serif",serif;
+  --body:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,"Noto Sans",sans-serif;
+  --mono:"JetBrains Mono","SF Mono","Cascadia Code","Fira Code",ui-monospace,Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0B0F13;color:var(--ink);font-family:var(--body);overflow:hidden}
+.deck{position:fixed;inset:0;overflow:hidden}
+.stage{width:1920px;height:1080px;position:absolute;left:50%;top:50%;transform-origin:center center}
+section.slide{position:absolute;inset:0;padding:96px 128px 112px;background:var(--paper);display:none;flex-direction:column;gap:30px;overflow:hidden}
+section.slide.on{display:flex}
+section.dark{background:var(--raise);border-left:28px solid var(--brass)}
+section.dark h1{color:var(--ink)}
+h1,h2,h3{font-family:var(--display);margin:0;font-weight:600;text-wrap:balance}
+h1{font-size:112px;line-height:1.02}
+h2{font-size:62px;line-height:1.08;max-width:1600px}
+h3{font-size:34px}
+p{margin:0;font-size:29px;line-height:1.45;color:var(--ink-soft);max-width:1560px}
+
+.eyebrow{font-family:var(--mono);font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);font-weight:700}
+
+.lead{font-size:38px;color:var(--ink);line-height:1.4}
+
+code,.mono{font-family:var(--mono)}
+p code,li code,td code{font-size:.86em;background:rgba(16,21,26,.07);padding:1px 7px;border-radius:4px}
+
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.card{background:var(--raise);border:2px solid var(--line);border-top:8px solid var(--ink-soft);border-radius:6px;padding:30px 34px;display:flex;flex-direction:column;gap:14px}
+.card.brass{border-top-color:var(--brass)} .card.verd{border-top-color:var(--verd)} .card.rust{border-top-color:var(--rust)}
+
+.card p{font-size:25px}
+.tag{font-family:var(--mono);font-size:21px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.tag.brass{color:var(--brass)} .tag.verd{color:var(--verd)} .tag.rust{color:var(--rust)}
+ul.plain{margin:0;padding-left:30px}
+ul.plain li{font-size:26px;line-height:1.5;color:var(--ink-soft)}
+
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-family:var(--mono);font-size:21px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);padding:12px 18px;border-bottom:3px solid var(--ink)}
+td{font-size:25px;color:var(--ink-soft);padding:13px 18px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+td strong{color:var(--ink)}
+.diagram{width:1664px;height:auto;display:block}
+.big{font-family:var(--display);font-size:150px;line-height:1;color:var(--brass);font-weight:600}
+aside.note{margin-top:auto;font-family:var(--mono);font-size:20px;color:#6B7569;border-top:1px solid var(--line);padding-top:16px}
+
+.foot{position:absolute;left:128px;right:128px;bottom:40px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:18px;color:#7B857A}
+
+.mark{color:var(--brass);font-family:var(--display);font-size:26px}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+.slide.on .card,.slide.on .diagram,.slide.on table{animation:rise .55s ease both}
+.slide.on .card:nth-child(2){animation-delay:.1s}.slide.on .card:nth-child(3){animation-delay:.2s}
+@media (prefers-reduced-motion:reduce){.slide.on *{animation:none!important}}
+/* controls */
+.hud{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:14px;justify-content:center;padding:10px;font:14px var(--mono);color:#9AA59B;z-index:5;opacity:.25;transition:opacity .2s}
+.hud:hover,.hud:focus-within{opacity:1}
+.hud button,.hud a{background:#1A2129;color:#ECE7DA;border:1px solid #2C3640;border-radius:4px;padding:6px 12px;font:inherit;cursor:pointer;text-decoration:none}
+.progress{position:fixed;left:0;top:0;height:4px;background:var(--brass-hi);z-index:6;transition:width .25s}
+/* print: one slide per page */
+body.read{overflow:auto}
+body.read .deck{position:relative!important;display:block!important;inset:auto;overflow:hidden}
+body.read .stage{position:absolute;left:0;top:0}
+body.read .stage{transform-origin:top left;height:auto}
+body.read section.slide{display:flex;position:relative;margin-bottom:24px}
+body.read .hud,body.read .progress{display:none}
+@media print{
+  @page{size:1920px 1080px;margin:0}
+  html,body{overflow:visible;height:auto;background:none}
+  .deck,body.read .deck{position:static!important;display:block!important;overflow:visible!important;height:auto!important}
+  body.read section.slide{margin:0}
+  .stage{transform:none!important;position:static!important;width:1920px;height:auto}
+  section.slide{display:flex!important;position:relative;width:1920px;height:1080px;page-break-after:always;break-after:page}
+  .hud,.progress{display:none}
+  .slide *{animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck"><div class="stage" id="stage">
+
+<!-- 1 · cover -->
+<section class="slide dark" id="cover" data-title="Cover">
+  <p class="eyebrow">Keyfold · research</p>
+  <h1 style="margin-top:110px">Proving recoverability</h1>
+  <p class="lead" style="max-width:1450px">An end-to-end resilience study of Keyfold's multi-recipient encryption, run on two real Kubernetes clusters without touching their production keys.</p>
+  <p style="margin-top:auto;font-family:var(--mono);font-size:22px">6 December 2026 · Keyfold v0.12.13 · keyfold.opscale.ir/research/resilience-recovery</p>
+  <aside class="note">Use ← → or space to move. Press P to print one slide per page.</aside>
+</section>
+
+<!-- 2 · promise -->
+<section class="slide" id="promise" data-title="The promise">
+  <p class="eyebrow">The claim under test</p>
+  <h2>The encrypted repository plus any one recipient key is enough to recover every secret</h2>
+  <div class="cols3" style="margin-top:20px">
+    <div class="card brass"><p class="tag brass">Values</p><h3>One content key</h3><p>XChaCha20-Poly1305 per value, with namespace, name and key bound in as associated data.</p></div>
+    <div class="card"><p class="tag">Wrapped key</p><h3>Every recipient</h3><p>The content key is encrypted with OpenPGP to the controller, the maintainers and an offline recovery key.</p></div>
+    <div class="card verd"><p class="tag verd">Recovery</p><h3>Any one of them</h3><p>Adding or removing a recipient re-wraps only the small key blob; the encrypted values stay byte-identical.</p></div>
+  </div>
+  <aside class="note">Unit tests already cover this (internal/sealer/recovery_test.go). The study asks whether it holds on real clusters, end to end.</aside>
+</section>
+
+<!-- 3 · hypotheses -->
+<section class="slide" id="hypotheses" data-title="Hypotheses">
+  <p class="eyebrow">Written before the first test</p>
+  <h2>Four hypotheses, with pass criteria fixed in advance</h2>
+  <table>
+    <tr><th style="width:420px">Hypothesis</th><th>Passes if</th></tr>
+    <tr><td><strong>H1 Independent recovery</strong></td><td>A controller holding only its own key turns data first sealed to another identity into Secrets whose every value hashes equal to the original</td></tr>
+    <tr><td><strong>H2 Persistence</strong></td><td>H1 still holds after a restart, and after an uninstall and reinstall with the retained key</td></tr>
+    <tr><td><strong>H3 Retirement</strong></td><td>After the old key is removed and destroyed, the new controller still recovers; adding and removing recipients never changes the encrypted values</td></tr>
+    <tr><td><strong>H4 Fail-closed</strong></td><td>Bad keys, corrupted or moved ciphertext give <code>Ready=False</code>, no plaintext, no partial Secret, and recover once corrected</td></tr>
+  </table>
+</section>
+
+<!-- 4 · constraints -->
+<section class="slide" id="rules" data-title="Ground rules">
+  <p class="eyebrow">Ground rules</p>
+  <h2>Two live clusters, and nothing of theirs could change</h2>
+  <div class="cols">
+    <div class="card verd"><p class="tag verd">Kept</p><ul class="plain">
+      <li>Production controllers, their keys and their Secrets</li>
+      <li>GitOps repositories and sync, exactly as they were</li>
+      <li>Complete separation of the two clusters</li></ul></div>
+    <div class="card rust"><p class="tag rust">Never</p><ul class="plain">
+      <li>Use, rotate or re-encrypt a production key</li>
+      <li>Move keys, data or workloads between clusters</li>
+      <li>Disrupt a running workload</li></ul></div>
+  </div>
+  <aside class="note">Every production object was hashed before the study and compared after each test and after teardown.</aside>
+</section>
+
+<!-- 5 · why vcluster -->
+<section class="slide" id="audit" data-title="Why a virtual control plane">
+  <p class="eyebrow">What the source audit decided</p>
+  <h2>A second controller on the same API server would see the same objects</h2>
+  <div class="cols">
+    <div class="card"><p class="tag">Finding</p><p>A Keyfold controller reconciles every <code>GitSecret</code> in the namespaces it watches. Both production controllers watch all namespaces. A test controller beside them would fight them over the test objects' status.</p></div>
+    <div class="card brass"><p class="tag brass">Decision</p><p>Run the test controller inside a <strong>vcluster</strong> (Apache-2.0): its own API server and datastore, in one disposable namespace, its pods on the real nodes. Production never sees a test object.</p></div>
+  </div>
+  <aside class="note">Narrowing the production controller's scope would have been a production change, which the rules forbid.</aside>
+</section>
+
+<!-- 6 · topology -->
+<section class="slide" id="topology" data-title="Topology">
+  <p class="eyebrow">Experimental topology, per cluster</p>
+  <h2>Production on the host, the experiment in its own API server</h2>
+  <svg class="diagram" viewBox="0 0 1664 600" role="img" aria-label="The host cluster runs production Controller A, which watches all namespaces. A labelled study namespace holds a virtual cluster with its own API server, the GitSecret CRD, Controller B watching the study namespace and Controller B double-prime watching study-retire, and the test objects.">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#10151A"/></marker></defs>
+    <g font-family="-apple-system,Segoe UI,Arial" font-size="21" fill="#10151A">
+      <rect x="0" y="10" width="1664" height="580" rx="10" fill="#F4F6F1" stroke="#3C4740" stroke-width="2"/>
+      <text x="26" y="50" font-weight="700" font-size="24">Host cluster (production)</text>
+      <rect x="26" y="80" width="460" height="200" rx="8" fill="#fff" stroke="#96702F" stroke-width="2.5"/>
+      <text x="48" y="120" font-weight="700">Controller A</text>
+      <text x="48" y="156" font-size="18" fill="#3C4740">production key · watches all namespaces</text>
+      <text x="48" y="186" font-size="18" fill="#3C4740">admission webhook (Cluster 1)</text>
+      <text x="48" y="246" font-size="18" fill="#3F6759" font-weight="700">untouched by the study</text>
+      <rect x="26" y="320" width="460" height="230" rx="8" fill="#fff" stroke="#C7CEC0"/>
+      <text x="48" y="360" font-weight="700">Host API server</text>
+      <text x="48" y="396" font-size="18" fill="#3C4740">production GitSecrets and Secrets</text>
+      <text x="48" y="426" font-size="18" fill="#3C4740">no study GitSecret ever exists here</text>
+      <line x1="256" y1="280" x2="256" y2="318" stroke="#10151A" stroke-width="2" marker-end="url(#ar)"/>
+      <rect x="540" y="80" width="1096" height="470" rx="8" fill="#fff" stroke="#3F6759" stroke-width="2.5" stroke-dasharray="10 6"/>
+      <text x="562" y="118" font-weight="700">ns kf-study-&lt;run&gt;  ·  label keyfold-study  ·  ResourceQuota</text>
+      <rect x="562" y="140" width="1052" height="390" rx="8" fill="#E8ECE4" stroke="#3F6759"/>
+      <text x="584" y="178" font-weight="700">vcluster: its own API server and datastore</text>
+      <rect x="584" y="200" width="490" height="130" rx="6" fill="#fff" stroke="#96702F" stroke-width="2"/>
+      <text x="604" y="236" font-weight="700">Controller B</text>
+      <text x="604" y="268" font-size="18" fill="#3C4740">key B only · watches [study]</text>
+      <text x="604" y="298" font-size="18" fill="#3C4740">T4–T7</text>
+      <rect x="1102" y="200" width="490" height="130" rx="6" fill="#fff" stroke="#96702F" stroke-width="2"/>
+      <text x="1122" y="236" font-weight="700">Controller B″</text>
+      <text x="1122" y="268" font-size="18" fill="#3C4740">key B″ only · watches [study-retire]</text>
+      <text x="1122" y="298" font-size="18" fill="#3C4740">own namespace, own lease · T8</text>
+      <rect x="584" y="370" width="1008" height="130" rx="6" fill="#fff" stroke="#C7CEC0"/>
+      <text x="604" y="410" font-weight="700">Test GitSecrets  ──▶  test Secrets</text>
+      <text x="604" y="446" font-size="18" fill="#3C4740">synthetic values · SHA-256 recorded before sealing · plaintext deleted</text>
+      <text x="604" y="476" font-size="18" fill="#3C4740">pods run on the real nodes; objects stay in the virtual API server</text>
+    </g>
+  </svg>
+</section>
+
+<!-- 7 · data -->
+<section class="slide" id="data" data-title="Test data">
+  <p class="eyebrow">Synthetic data, real edge cases</p>
+  <h2>Seven cases per cluster, checked by digest, never by eye</h2>
+  <table>
+    <tr><th style="width:360px">Case</th><th>Content</th></tr>
+    <tr><td><strong>single · multi-key</strong></td><td>one value; five keys including <code>ca.crt</code> and <code>config.json</code></td></tr>
+    <tr><td><strong>binary</strong></td><td>4 KiB random bytes with NUL and 0xFF</td></tr>
+    <tr><td><strong>large</strong></td><td>about 512 KiB</td></tr>
+    <tr><td><strong>Unicode</strong></td><td>Persian, CJK, emoji, quotes, backticks, <code>$HOME</code>, tab, CRLF</td></tr>
+    <tr><td><strong>empty · four recipients</strong></td><td>an empty value beside a normal one; an object wrapped to four keys</td></tr>
+  </table>
+  <aside class="note">A per-run marker inside every value let us scan logs and evidence for plaintext without knowing the values: 0 hits in 10 scans.</aside>
+</section>
+
+<!-- 8 · section -->
+<section class="slide dark" id="s-results" data-title="Results">
+  <p class="eyebrow">Part 2</p>
+  <h1 style="margin-top:220px">Results</h1>
+  <p class="lead">Each cluster judged on its own evidence. Neither result is used to support the other.</p>
+</section>
+
+<!-- 9 · headline -->
+<section class="slide" id="headline" data-title="Headline">
+  <p class="eyebrow">Headline</p>
+  <h2>Every hypothesis held, in both clusters</h2>
+  <div class="cols3" style="margin-top:30px">
+    <div class="card verd"><div class="big">14/14</div><p>test cases recovered exactly by a controller holding only its own key (7 per cluster)</p></div>
+    <div class="card brass"><div class="big">20</div><p>rewraps with the encrypted values byte-identical before and after</p></div>
+    <div class="card"><div class="big">0</div><p>production objects changed, across 16 integrity comparisons</p></div>
+  </div>
+</section>
+
+<!-- 10 · results table -->
+<section class="slide" id="table" data-title="Results by test">
+  <p class="eyebrow">Results by test</p>
+  <h2>Two independent runs, the same outcome</h2>
+  <table>
+    <tr><th style="width:540px">Test</th><th>Cluster 1</th><th>Cluster 2</th></tr>
+    <tr><td><strong>T3 rewrap adds B</strong></td><td>PASS · 10/10</td><td>PASS · 10/10</td></tr>
+    <tr><td><strong>T4 independent recovery</strong></td><td>PASS · 7/7 · 0.36–0.98 s</td><td>PASS · 7/7 · 2.6–12.5 s</td></tr>
+    <tr><td><strong>T5 restart</strong></td><td>PASS · 18.5 s</td><td>PASS · 13.2 s</td></tr>
+    <tr><td><strong>T6 uninstall + reinstall</strong></td><td>PASS · 23.2 s</td><td>PASS · 55.2 s</td></tr>
+    <tr><td><strong>T7 failure handling</strong></td><td>PASS · fail-closed</td><td>PASS · fail-closed</td></tr>
+    <tr><td><strong>T8 key retirement</strong></td><td>PASS</td><td>PASS</td></tr>
+    <tr><td><strong>Production integrity</strong></td><td>45/45 unchanged</td><td>4/4 unchanged</td></tr>
+  </table>
+  <aside class="note">Times are single runs and indicative only; Cluster 2 includes slow image pulls.</aside>
+</section>
+
+<!-- 11 · reinstall -->
+<section class="slide" id="reinstall" data-title="Recovery from ciphertext alone">
+  <p class="eyebrow">H2 · persistence</p>
+  <h2>Controller gone, every Secret deleted: rebuilt from ciphertext</h2>
+  <div class="cols">
+    <div class="card"><p class="tag">What we removed</p><ul class="plain">
+      <li>The controller release (uninstalled)</li>
+      <li>Every Secret it had written</li></ul>
+      <p class="tag" style="margin-top:14px">What remained</p><ul class="plain">
+      <li>The GitSecrets (ciphertext)</li>
+      <li>The controller's key Secret</li></ul></div>
+    <div class="card verd"><p class="tag verd">Result</p><p>A fresh install with the retained key rebuilt all seven Secrets, every value equal: <strong>23.2 s</strong> on Cluster 1, <strong>55.2 s</strong> on Cluster 2.</p><p>While the controller was down or crash-looping, existing Secrets kept serving. Availability and recoverability are separate properties.</p></div>
+  </div>
+</section>
+
+<!-- 12 · fail closed -->
+<section class="slide" id="failclosed" data-title="Fail-closed">
+  <p class="eyebrow">H4 · failure handling</p>
+  <h2>Nothing half-written, nothing leaked, everything recoverable</h2>
+  <table>
+    <tr><th style="width:620px">Condition</th><th>Observed</th></tr>
+    <tr><td><strong>One ciphertext byte flipped</strong></td><td><code>UnsealFailed</code>, authentication failure, no Secret</td></tr>
+    <tr><td><strong>Not wrapped to this controller</strong></td><td><code>UnsealFailed</code>, "No secret key"; fixed by a rewrap</td></tr>
+    <tr><td><strong>Same ciphertext, new object name</strong></td><td><code>UnsealFailed</code>: values are bound to namespace/name/key</td></tr>
+    <tr><td><strong>Invalid recipient fingerprint</strong></td><td>Rejected by the API server</td></tr>
+    <tr><td><strong>Invalid or missing key at start</strong></td><td>Controller stops at key import or cannot mount; Secrets keep serving</td></tr>
+    <tr><td><strong>Controller killed mid-recovery</strong></td><td>All Secrets recreated after restart, every value equal</td></tr>
+  </table>
+</section>
+
+<!-- 13 · retirement -->
+<section class="slide" id="retire" data-title="Retirement is not revocation">
+  <p class="eyebrow">H3 · key retirement</p>
+  <h2>Removing a key changes the wrapper, not the values</h2>
+  <table>
+    <tr><th>State</th><th>Recipients</th><th>Wrapped key</th><th>Values</th></tr>
+    <tr><td><strong>Sealed</strong></td><td>A″, R</td><td>K0</td><td>D</td></tr>
+    <tr><td><strong>Add B″</strong></td><td>A″, B″, R</td><td>K1</td><td>D, identical</td></tr>
+    <tr><td><strong>Remove A″</strong></td><td>B″, R</td><td>K2</td><td>D, identical</td></tr>
+    <tr><td><strong>Destroy A″'s key</strong></td><td>B″, R</td><td>K2</td><td>D · B″ still recovers</td></tr>
+    <tr><td><strong>Rekey</strong></td><td>B″, R</td><td>K3</td><td>D′, new · B″ recovers</td></tr>
+  </table>
+  <aside class="note">Before its key was destroyed, A″ still opened a copy made before its removal. Rewrap is not revocation; rekey is (ADR-0004).</aside>
+</section>
+
+<!-- 14 · observations -->
+<section class="slide" id="observations" data-title="Observations">
+  <p class="eyebrow">What else we noticed</p>
+  <h2>Small observations, none affecting confidentiality</h2>
+  <div class="cols">
+    <div class="card"><ul class="plain">
+      <li><strong>One controller per cluster</strong> is the supported model; two releases in one namespace share a leader lease</li>
+      <li>A restarted controller waits about 15 s for its previous lease</li></ul></div>
+    <div class="card"><ul class="plain">
+      <li>GitSecrets above 256 KiB need server-side apply</li>
+      <li><code>keyfold unseal</code> refuses <code>/dev/null</code> as if it were a terminal</li>
+      <li>Replacing the controller's key Secret needs a restart</li></ul></div>
+  </div>
+</section>
+
+<!-- 15 · honesty -->
+<section class="slide" id="deviations" data-title="Deviations">
+  <p class="eyebrow">Deviations, recorded not hidden</p>
+  <h2>What went differently from the plan</h2>
+  <ul class="plain" style="max-width:1600px">
+    <li>Client-side apply could not carry the 512 KiB case; all applies moved to server-side and the recovery test was rerun clean.</li>
+    <li>Seven defects in our own harness were found and fixed during the runs; corrected expected values sit beside the originals.</li>
+    <li>The retirement test needed a second attempt on Cluster 1 and a third on Cluster 2.</li>
+    <li>Cluster 2's virtual control plane used ephemeral storage and another CoreDNS image source.</li>
+    <li>Cluster 2 recovered 3–13× slower. Reported as measured, not investigated.</li>
+  </ul>
+</section>
+
+<!-- 16 · limits -->
+<section class="slide" id="limits" data-title="Limits">
+  <p class="eyebrow">Threats to validity</p>
+  <h2>What this proves, and what it does not</h2>
+  <div class="cols">
+    <div class="card verd"><p class="tag verd">Shown</p><ul class="plain">
+      <li>Recovery with any one recipient key, no original controller</li>
+      <li>Survival of restart and reinstall</li>
+      <li>Rewrap leaves values untouched</li>
+      <li>Fail-closed handling of bad input and keys</li></ul></div>
+    <div class="card rust"><p class="tag rust">Not shown</p><ul class="plain">
+      <li>Two controllers sharing one API server</li>
+      <li>Replacing a live production controller</li>
+      <li>Recovery if the ciphertext itself is lost</li>
+      <li>Other distributions, versions or architectures</li></ul></div>
+  </div>
+  <aside class="note">An engineering study by the maintainers. Not an independent audit, a certification, or an endorsement by the CNCF or anyone else.</aside>
+</section>
+
+<!-- 17 · reproduce -->
+<section class="slide dark" id="reproduce" data-title="Reproduce it">
+  <p class="eyebrow">Reproduce it</p>
+  <h2>Harness, test definitions and sanitized evidence are public</h2>
+  <div class="cols3" style="margin-top:20px">
+    <div class="card brass"><p class="tag brass">Report</p><p>keyfold.opscale.ir/<br>research/resilience-recovery</p></div>
+    <div class="card verd"><p class="tag verd">Harness</p><p><code>docs/research/resilience-recovery/harness/kfstudy.sh</code></p></div>
+    <div class="card"><p class="tag">Evidence</p><p>One JSON record per check, per cluster, under <code>evidence/</code></p></div>
+  </div>
+  <p style="margin-top:auto;font-family:var(--mono);font-size:24px;color:var(--ink)">github.com/OpScaleHub/keyfold · keyfold.opscale.ir</p>
+</section>
+
+</div></div>
+
+<div class="hud" role="toolbar" aria-label="Slide controls">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span id="count" aria-live="polite">1 / 1</span>
+  <button id="next-btn" aria-label="Next slide">→</button>
+  <button id="print" aria-label="Print or save as PDF">PDF</button>
+  <a href="/research/resilience-recovery/">Report</a>
+  <a href="/">keyfold.opscale.ir</a>
+</div>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('section.slide')];
+  const stage = document.getElementById('stage');
+  const count = document.getElementById('count');
+  const bar = document.getElementById('progress');
+  slides.forEach((s, i) => {
+    const f = document.createElement('div');
+    f.className = 'foot';
+    f.innerHTML = '<span><span class="mark">§</span> Keyfold · resilience study</span><span>' + (i + 1) + ' / ' + slides.length + '</span>';
+    if (i) s.appendChild(f);
+  });
+  let cur = 0;
+  function fit() {
+    const r = innerWidth / innerHeight;
+    const read = innerWidth < 900 || r < 1.25;
+    document.body.classList.toggle('read', read);
+    if (read) {
+      const k = innerWidth / 1920;
+      stage.style.transform = 'scale(' + k + ')';
+      stage.parentElement.style.height = (stage.offsetHeight * k) + 'px';
+      return;
+    }
+    stage.parentElement.style.height = '';
+    const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = 'translate(-50%, -50%) scale(' + k + ')';
+  }
+  function show(i, push) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, j) => s.classList.toggle('on', j === cur));
+    count.textContent = (cur + 1) + ' / ' + slides.length;
+    bar.style.width = ((cur + 1) / slides.length * 100) + '%';
+    document.title = slides[cur].dataset.title + ' · Keyfold resilience study';
+    if (push !== false) history.replaceState(null, '', '#' + slides[cur].id);
+  }
+  const fromHash = () => Math.max(0, slides.findIndex(s => '#' + s.id === location.hash));
+  addEventListener('resize', fit);
+  addEventListener('hashchange', () => show(fromHash(), false));
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'p' || e.key === 'P') print();
+  });
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 40) show(cur + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+  document.getElementById('prev').onclick = () => show(cur - 1);
+  document.getElementById('next-btn').onclick = () => show(cur + 1);
+  document.getElementById('print').onclick = () => print();
+  fit(); show(fromHash(), false);
+})();
+</script>
+</body>
+</html>

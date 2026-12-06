@@ -1,0 +1,15 @@
+{"case":"tc01-single","key":"password","sha256":"3b4975eee0e3e14a0c529398438f90babb887307dbb313d2224c3900e76dd749","bytes":57}
+{"case":"tc02-multi","key":"DB_USER","sha256":"17741206b35d51a1e377704ee36565a2a75a83ea837c821e790f9aa77114a466","bytes":60}
+{"case":"tc02-multi","key":"DB_PASSWORD","sha256":"1f2c5168b321c2f10def27480052bc9eb2477ec8e1ecea93550d53d5ecd1e035","bytes":60}
+{"case":"tc02-multi","key":"API_TOKEN","sha256":"37309fe68417fba5202aa5580bec93e9f3d9bd3f25dadf72e83731e61372bfc4","bytes":60}
+{"case":"tc02-multi","key":"ca.crt","sha256":"cd725ecce18fca5bf4363cfaba71c1981a74a229a5610804db7592ec36d8b5db","bytes":60}
+{"case":"tc02-multi","key":"config.json","sha256":"cd90b4c048de5b7f00fa5514897c7f681e7e449aef36872b92c3e3c6972eaae9","bytes":60}
+{"case":"tc03-binary","key":"blob.bin","sha256":"f69c6b86effea1fa520ae66d1bd9560cc5bd466990966c554187a7032d92835e","bytes":4124}
+{"case":"tc04-large","key":"bundle.pem","sha256":"4e2629086f286bc8e587cd08c697913086bfa6ede97f3347be2207b792f9d27e","bytes":532505}
+{"case":"tc05-unicode","key":"note.txt","sha256":"c92695d89fd973f17e63731b48231a59381a05e0cce613954d64bed14e4c15f7","bytes":88}
+{"case":"tc06-empty","key":"empty","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","bytes":0}
+{"case":"tc06-empty","key":"nonempty","sha256":"c4343c960de06205fea154854792baa1b7d720d60f55fdc39d1373524800dd1c","bytes":41}
+{"case":"tc07-four-recipients","key":"token","sha256":"2ed9c1a52d7eed3dd0a98aae1a06eb4ccd9fd601574098ab9f4f1f56752b1c14","bytes":57}
+{"case":"fx-corrupt","key":"token","sha256":"240df9a33d5e554fb58177e1df521a4c6857bda7488d21e6477891b358abc074","bytes":57}
+{"case":"fx-missing-recipient","key":"token","sha256":"0cbac8de0b796a7f2b7a81005b79ebdfe1b10208cfbaaaa1d157f1d312132a6b","bytes":57}
+{"case":"tc08-retire","key":"token","sha256":"88ed951f7d04dd4f68a978ef727f71015aaaa1572bd1c760c941c17c251321f7","bytes":57}

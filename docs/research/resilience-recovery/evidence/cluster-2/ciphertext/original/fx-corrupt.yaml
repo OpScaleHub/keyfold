@@ -1,0 +1,25 @@
+apiVersion: keyfold.opscalehub.io/v1alpha1
+kind: GitSecret
+metadata:
+  annotations:
+    keyfold.opscalehub.io/source-repo: git@github.com:OpScaleHub/keyfold.git
+    keyfold.opscalehub.io/source-revision: 236b4d95f1e0f0880d8033f3a861fa2b45a7bba3
+  name: fx-corrupt
+  namespace: study
+spec:
+  encryptedData:
+    token: UkVOQwEReGNoYWNoYTIwcG9seTEzMDWLqqvgZbzf7Q80xsHe4Y4sWCWQIyWWYFwCFh1RQ5EUgod1Ix29Gt+22kYsHHazA0IFVGGAXnAgDHXHdCyNG8v5FYBT5JAi79+S1mdAPgoHsqgswv7UaLRVjfY/iBWGCBMe
+  encryptedKey: |
+    -----BEGIN PGP MESSAGE-----
+
+    hF4D3NgdBCzpWDMSAQdAmN2Ks0m5YtNjfjFG7eoimPWpN3ZleM392vCrD23fonsw
+    atB0GqNzNWAkRMKs4+6AvHqQQNBqMqaV++SsWSwYzdLz5LXaiPu9XGXQFlraUDIC
+    hF4D/ZBcmCXXbxESAQdAz8KlKEYr82RpUw20jpDjGml1VFFWwmRS5E2RI7mZFmQw
+    XQXWjr0+4j/iPGnOnt7mqRjW97iXGIV/XFCf94EWS2wBymrcg8WFLBZxtS8tvS5X
+    0l4BxSgpKK7rj9IxgrpCtpxk8fmPy92UfCPSVyfqQ0laq2iGcNb2q0C0KOpVt4xZ
+    mSXzHejUFsqkFOplJN9A93OvZ8BKyMaazwZruEx0sDt1YDr0ivzdopQF6IybVB+d
+    =BeGy
+    -----END PGP MESSAGE-----
+  recipients:
+  - 76174B6D7FB88AC4DA3BF58F7F9A50D419BF7B05
+  - CB986B959E9C753F38F95178279B1F9486940E3C

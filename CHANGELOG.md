@@ -9,6 +9,8 @@
   follows the form field by field; new Day 0 General Technical Review at
   `docs/cncf/general-technical-review.md`.
 
+- Site: the under-the-hood slides stay centred and fully visible in any window size (they ran off the screen in windows smaller than 1920×1080), and print or save as PDF with all 19 slides.
+
 - Site: an "under the hood" slide walkthrough at `/under-the-hood/` (architecture, envelope, key lifecycle, multi-tenant admission, Git plugin, supply chain); the landing page now shows the latest release instead of a hard-coded version.
 
 ## v0.12.11 — 2026-12-06

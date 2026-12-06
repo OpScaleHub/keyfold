@@ -19,8 +19,8 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0B0F13;color:var(--ink);font-family:var(--body);overflow:hidden}
-.deck{position:fixed;inset:0;display:grid;place-items:center}
-.stage{width:1920px;height:1080px;position:relative;transform-origin:center center}
+.deck{position:fixed;inset:0;overflow:hidden}
+.stage{width:1920px;height:1080px;position:absolute;left:50%;top:50%;transform-origin:center center}
 section.slide{position:absolute;inset:0;padding:96px 128px 112px;background:var(--paper);display:none;flex-direction:column;gap:30px;overflow:hidden}
 section.slide.on{display:flex}
 section.dark{background:var(--raise);border-left:28px solid var(--brass)}
@@ -79,8 +79,9 @@ body.read .hud,body.read .progress{display:none}
 @media print{
   @page{size:1920px 1080px;margin:0}
   html,body{overflow:visible;height:auto;background:none}
-  .deck{position:static;display:block}
-  .stage{transform:none!important;width:1920px;height:auto}
+  .deck,body.read .deck{position:static!important;display:block!important;overflow:visible!important;height:auto!important}
+  body.read section.slide{margin:0}
+  .stage{transform:none!important;position:static!important;width:1920px;height:auto}
   section.slide{display:flex!important;position:relative;width:1920px;height:1080px;page-break-after:always;break-after:page}
   .hud,.progress{display:none}
   .slide *{animation:none!important}
@@ -490,7 +491,7 @@ body.read .hud,body.read .progress{display:none}
     }
     stage.parentElement.style.height = '';
     const k = Math.min(innerWidth / 1920, innerHeight / 1080);
-    stage.style.transform = 'scale(' + k + ')';
+    stage.style.transform = 'translate(-50%, -50%) scale(' + k + ')';
   }
   function show(i, push) {
     cur = Math.max(0, Math.min(slides.length - 1, i));

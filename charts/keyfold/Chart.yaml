@@ -17,8 +17,13 @@ keywords:
   - custom-resource-definition
   - gitops
 maintainers:
-  - name: OpScaleHub
-    url: https://github.com/OpScaleHub/keyfold/blob/main/MAINTAINERS.md
+  # Kept in step with MAINTAINERS.md.
+  - name: AliReza Taleghani
+    url: https://github.com/AliRezaTaleghani
+  - name: Moji Taleghani
+    url: https://github.com/mojitaleghani
+  - name: manawenuz
+    url: https://github.com/manawenuz
 annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/category: security

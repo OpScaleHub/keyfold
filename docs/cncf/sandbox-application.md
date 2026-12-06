@@ -25,7 +25,7 @@ blocked on something only the maintainers can do.
 | OpenSSF Scorecard | 🟡 | 8.2 on 2026-12-03 (from 7.4 earlier the same day). Signed-Releases rises as releases with provenance bundles (v0.12.2+) replace older ones in its window; CodeQL now runs on every commit. Code-Review and Contributors rise only with reviewed PRs and outside contributors over time |
 | OpenSSF Best Practices badge | ✅ | [Passing](https://www.bestpractices.dev/projects/17431), 2026-12-03 |
 | DCO enforcement | ✅ | [DCO GitHub App](https://github.com/apps/dco) installed; `DCO` is a required status check on `main` (2026-12-03) |
-| More than one maintainer | 🟡 | Three maintainers since December 2026 from two organisations (two OpScale, one independent) ([MAINTAINERS.md](../../MAINTAINERS.md)). Most contributions still come from the lead maintainer, so active review by the new maintainers needs to show in the history |
+| More than one maintainer | 🟡 | Three maintainers since December 2026 all contributing as individuals (OpScaleHub is only the GitHub organisation name, not a company) ([MAINTAINERS.md](../../MAINTAINERS.md)). Most contributions still come from the lead maintainer, so active review by the new maintainers needs to show in the history |
 | Adopters | 🟡 | Maintainer-operated: [HVO case study](../case-studies/hvo.md), with drill evidence. Independent adopters are still needed |
 | Project presentation | 🟡 | A short talk or recorded demo (a CNCF TAG Security session works well) |
 | Artifact Hub listing | ✅ | [Listed](https://artifacthub.io/packages/helm/keyfold/keyfold) under the opscalehub organisation, Verified Publisher; Official badge requested in [artifacthub/hub#4969](https://github.com/artifacthub/hub/issues/4969) |

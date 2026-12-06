@@ -189,12 +189,12 @@ projects itself; answer "not yet" unless that changes before submission.
 - ✅ Name: a web search on 2026-12-06 found no registered "Keyfold"
   trademark, but found the name used by several unrelated projects, some in
   the same field: a password manager, and small open-source API-key vaults
-  on GitHub, all newer than this repository (created 2025-05-17). The
-  Linux Foundation reviews the name during onboarding; confirm with a
-  search of the [USPTO](https://tmsearch.uspto.gov/),
+  on GitHub, all newer than this repository (created 2025-05-17). A
+  maintainer searched the [USPTO](https://tmsearch.uspto.gov/),
   [EUIPO](https://euipo.europa.eu/eSearch/) and
-  [WIPO](https://branddb.wipo.int/) registers before submitting. Decision
-  (2026-12-06): keep the name "Keyfold".
+  [WIPO](https://branddb.wipo.int/) registers on 2026-12-06: no record of
+  "Keyfold" in any of them. Decision: keep the name. The Linux Foundation
+  reviews it again during onboarding.
 
 ### `kube` / `k8s` prefix or suffix?
 

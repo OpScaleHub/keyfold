@@ -307,6 +307,8 @@ jobs:
           platforms: linux/amd64,linux/arm64
           provenance: mode=max
           sbom: true
+          cache-from: type=gha,scope=controller-image
+          cache-to: type=gha,mode=max,scope=controller-image
           build-args: |
             VERSION=${{ github.ref_name }}
           tags: |

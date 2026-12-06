@@ -29,9 +29,9 @@ do. Don't submit until there are no ⛔ items and the
 | Adopters | 🟡 | Maintainer-operated: [HVO case study](../case-studies/hvo.md), with drill evidence. Independent adopters are still needed |
 | Project presentation | 🟡 | A short talk or recorded demo (a CNCF TAG Security session works well) |
 | Artifact Hub listing | ✅ | [Listed](https://artifacthub.io/packages/helm/keyfold/keyfold) under the opscalehub organisation, Verified Publisher; Official badge requested in [artifacthub/hub#4969](https://github.com/artifacthub/hub/issues/4969) |
-| Cloud Native Landscape entry | ⛔ | PR to cncf/landscape with an SVG logo |
+| Cloud Native Landscape entry | ✅ | Not listed yet, which the form accepts: the landscape lists projects at about 300 stars or on CNCF acceptance. Entry and outlined SVG logo ready in [landscape.md](landscape.md) |
 | General Technical Review, Day 0 | ✅ | [general-technical-review.md](general-technical-review.md) |
-| Trademark and accounts transfer | 🟡 | Confirm that "keyfold" and the domain can move to the Linux Foundation |
+| Trademark and accounts transfer | ✅ | Maintainers agree to transfer the name, repository, domain and accounts (2026-12-06). Trademark search: see below |
 
 ## Draft answers
 
@@ -167,9 +167,10 @@ in [docs/ecosystem.md](../ecosystem.md).
 
 ### Landscape
 
-Not listed yet. ⛔ A pull request to
-[cncf/landscape](https://github.com/cncf/landscape) under *Provisioning →
-Security & Compliance* needs a logo in SVG; the maintainers file it.
+Not listed yet. The landscape lists open-source projects from about 300
+GitHub stars, and CNCF projects on acceptance. The entry and logo are ready
+in [landscape.md](landscape.md), under *Provisioning → Security &
+Compliance*.
 
 ### Insights
 
@@ -178,14 +179,22 @@ projects itself; answer "not yet" unless that changes before submission.
 
 ### Trademark and accounts / IP policy / project naming
 
-- ⛔ Agree to donate the name, the `keyfold.opscale.ir` site, the repository
-  and the release accounts (GHCR, Artifact Hub). The domain is a subdomain of
-  a maintainer's company domain, so a project-owned domain (or a CNCF one)
-  should be ready before acceptance.
+- ✅ Agreed (2026-12-06): the maintainers will donate the name, the
+  repository, the release accounts (GHCR, Artifact Hub) and the site. The
+  site is `keyfold.opscale.ir`, a subdomain of a maintainer's company
+  domain: on acceptance it moves to a domain the Linux Foundation holds (a
+  project domain registered for the transfer, or one the CNCF provides), and
+  the old address redirects.
 - ✅ Follow the CNCF IP Policy: Apache-2.0, DCO on every commit.
-- ✅ No existing trademark found for "Keyfold" (to confirm on the
-  [USPTO](https://tmsearch.uspto.gov/) and
-  [EUIPO](https://euipo.europa.eu/eSearch/) searches before submitting).
+- 🟡 Name: a web search on 2026-12-06 found no registered "Keyfold"
+  trademark, but found the name used by several unrelated projects, some in
+  the same field: a password manager, and small open-source API-key vaults
+  on GitHub, all newer than this repository (created 2025-05-17). The
+  Linux Foundation reviews the name during onboarding; confirm with a
+  search of the [USPTO](https://tmsearch.uspto.gov/),
+  [EUIPO](https://euipo.europa.eu/eSearch/) and
+  [WIPO](https://branddb.wipo.int/) registers before submitting, and decide
+  whether to keep the name.
 
 ### `kube` / `k8s` prefix or suffix?
 

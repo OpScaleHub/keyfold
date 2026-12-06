@@ -2,18 +2,22 @@
 # plain Kubernetes Secrets. See internal/controller for the reconcile
 # logic and the README's "GitSecret CRD" section for deployment.
 
-FROM golang:1.27-bookworm@sha256:69a7b9788769bec032d238959b61854e9ae87f57be9029ec04e9885fabf99195 AS build
+# The build stage runs on the builder's own platform and cross-compiles
+# (pure Go, CGO off): building arm64 under QEMU emulation took ~20 minutes
+# per release; cross-compiling takes about one.
+FROM --platform=$BUILDPLATFORM golang:1.27-bookworm@sha256:69a7b9788769bec032d238959b61854e9ae87f57be9029ec04e9885fabf99195 AS build
+ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 ARG VERSION=dev
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" \
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" \
     -o /out/keyfold-controller ./cmd/keyfold-controller
 # keyfold is bundled too so the chart can run `keyfold ui`
 # (the sealing web form) in-cluster from this same image -- it needs the
 # same gpg runtime and nothing more.
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" \
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" \
     -o /out/keyfold ./cmd/keyfold
 
 # gpg is a real runtime dependency, not build-time-only -- the

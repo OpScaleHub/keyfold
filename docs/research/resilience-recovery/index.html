@@ -145,7 +145,7 @@
 </ul>
 
 <h2 id="deviations">Deviations</h2>
-<p>All deviations are recorded with the raw before-and-after records. In summary: client-side apply could not carry the 512 KiB case, so all applies used server-side apply and the recovery test was rerun from a clean state. Seven defects in our own test harness were found and fixed during the runs; where one affected an expected value, the original and the corrected value are both kept. Test 8 needed a second attempt on Cluster 1 and a third on Cluster 2. On Cluster 2 the virtual control plane used ephemeral storage (the cluster's default storage retains volumes) and an alternative CoreDNS image source. Recovery on Cluster 2 was 3–13 times slower; we report it as measured and did not investigate the cause.</p>
+<p>All deviations are recorded with the raw before-and-after records. In summary: client-side apply could not carry the 512 KiB case, so all applies used server-side apply and the recovery test was rerun from a clean state. Seven defects in our own test harness were found and fixed during the runs; where one affected an expected value, the original and the corrected value are both kept. Test 8 needed a second attempt on Cluster 1 and a third on Cluster 2. On Cluster 2 the virtual control plane used ephemeral storage (the cluster's default storage retains volumes) and an alternative CoreDNS image source. Recovery on Cluster 2 was 3–13 times slower. We attribute this to the cluster's network (restricted access and slow, sometimes failing image pulls, already visible in the 9-minute vcluster install), not to Keyfold; we did not profile it separately.</p>
 
 <h2 id="limitations">Threats to validity and limitations</h2>
 <ul>

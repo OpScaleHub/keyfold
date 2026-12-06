@@ -2,7 +2,7 @@
 
 Argo CD decides whether a resource is *Healthy* or *Degraded* from its
 status. A `GitSecret` reports the standard `Ready` condition
-([`api/v1alpha1/gitsecret_types.go`](../reference/format.md)), but Argo CD
+([`api/v1alpha1/gitsecret_types.go`](../../api/v1alpha1/gitsecret_types.go)), but Argo CD
 does not know how to read it: a `GitSecret` that fails to decrypt —
 `Ready=False`, e.g. `UnsealFailed` — still shows as **Healthy** in the Argo
 CD UI. A Lua [custom health
@@ -56,10 +56,10 @@ whole point of the check.
 
 ## Installing it
 
-### Option A: `argocd-cm` (all namespaces)
+### In `argocd-cm`
 
-Add the snippet to `argocd-cm` (the Argo CD config map), then restart
-`argo-cd-server` / `argocd-repo-server`:
+Add the snippet to `argocd-cm` (the Argo CD config map). Argo CD reloads
+the config map; no restart is needed:
 
 ```yaml
 apiVersion: v1
@@ -99,13 +99,6 @@ data:
 The key format is `<group>_Kind` — here
 `keyfold.opscalehub.io_GitSecret` — with the group's `/v1alpha1` suffix
 removed.
-
-### Option B: `.argocd` sidecar files
-
-Alternatively (Argo CD ≥ 2.10), ship the Lua in a
-`.argocd/health.yaml`-style sidecar file next to the manifests in the Git
-repo Argo CD watches; the `resource.customizations` route above is the
-supported cluster-wide one.
 
 ## Upstream
 

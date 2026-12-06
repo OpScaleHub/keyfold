@@ -37,7 +37,7 @@ sealed with that same fingerprint as one of its `--recipient`s.
 
 ```bash
 helm install keyfold-controller \
-  oci://ghcr.io/opscalehub/charts/keyfold-controller \
+  oci://ghcr.io/opscalehub/charts/keyfold \
   --set gpgPrivateKey.existingSecret=keyfold-controller-gpg
 ```
 
@@ -47,8 +47,8 @@ Helm's offline default is older.
 
 With that release name every resource is named `keyfold-controller`
 (`-webhook`, `-pubkey`, `-seal-ui`, `-metrics` for the Services). A release
-name that doesn't contain the chart name gets it appended
-(`<release>-keyfold-controller`).
+name that doesn't contain the chart name (`keyfold`) gets it appended
+(`<release>-keyfold`).
 
 ## Pod Security
 

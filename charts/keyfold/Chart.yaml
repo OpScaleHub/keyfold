@@ -18,5 +18,32 @@ keywords:
   - gitops
 maintainers:
   - name: OpScaleHub
+    url: https://github.com/OpScaleHub/keyfold/blob/main/MAINTAINERS.md
 annotations:
   artifacthub.io/license: Apache-2.0
+  artifacthub.io/category: security
+  artifacthub.io/operator: "true"
+  artifacthub.io/operatorCapabilities: Basic Install
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/links: |
+    - name: Documentation
+      url: https://github.com/OpScaleHub/keyfold/tree/main/docs
+    - name: Quickstart
+      url: https://github.com/OpScaleHub/keyfold/blob/main/docs/getting-started/quickstart.md
+    - name: Changelog
+      url: https://github.com/OpScaleHub/keyfold/blob/main/CHANGELOG.md
+    - name: Security policy
+      url: https://github.com/OpScaleHub/keyfold/blob/main/SECURITY.md
+    - name: Issues
+      url: https://github.com/OpScaleHub/keyfold/issues
+  artifacthub.io/crds: |
+    - kind: GitSecret
+      version: v1alpha1
+      name: gitsecrets.keyfold.opscalehub.io
+      displayName: GitSecret
+      description: >-
+        GPG-wrapped ciphertext kept in Git; the controller decrypts it into
+        a plain Secret in the same namespace.
+  # artifacthub.io/images and artifacthub.io/changes are added by the
+  # release workflow (hack/chart-release-annotations.py), since they
+  # depend on the version being released.

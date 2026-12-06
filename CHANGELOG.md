@@ -11,6 +11,28 @@
   requires leader election, and passes `--webhook-require-persistent-ca` so
   a replica fails to start rather than serve an untrusted certificate.
 
+- **Artifact Hub metadata.** The chart lists the controller image for each
+  release (so Artifact Hub scans it) and the release's changelog entries,
+  both added by the release workflow (`hack/chart-release-annotations.py`),
+  plus documentation, security and issue links, the GitSecret CRD, the
+  security category and maintainer details.
+- Contributed: a Flux example (`examples/flux`), an Argo CD health check
+  for GitSecret (`docs/guides/argo-cd.md`), and a corrected
+  `kubectl-keyfold` package comment.
+
+### Fixed
+
+- **The chart README's install command** pointed at
+  `oci://ghcr.io/opscalehub/charts/keyfold-controller`, which does not
+  exist; the chart is `oci://ghcr.io/opscalehub/charts/keyfold`. This is the
+  README Artifact Hub shows.
+- Flux example: the chart version (`0.1.0` was never published), the
+  `keyfold seal` command, and placeholder values in the GitSecret format.
+- Argo CD guide: a broken source link, an unsupported per-repository
+  option, and an unneeded restart step.
+- CodeQL no longer fails on merge-queue runs whose branch is deleted
+  before the results are uploaded.
+
 ### Changed
 
 - **Denials no longer show email addresses.** Since v0.12.10 a denial named

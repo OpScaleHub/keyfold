@@ -234,7 +234,7 @@ which it deletes afterwards, and it exits non-zero if any step fails:
    good Secret;
 5. cleans up.
 
-The same script runs in keyfold's own end-to-end tests on every change, so
+The same script runs in Keyfold's own end-to-end tests on every change, so
 the drill itself stays correct.
 
 ### Drilling the offline recovery key

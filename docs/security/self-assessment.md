@@ -1,4 +1,4 @@
-# keyfold security self-assessment
+# Keyfold security self-assessment
 
 This follows the CNCF TAG Security
 [self-assessment template](https://github.com/cncf/tag-security/blob/main/community/assessments/guide/self-assessment.md).
@@ -8,7 +8,7 @@ It summarises; the detail lives in the [threat model](threat-model.md), the
 | | |
 |---|---|
 | **Software** | <https://github.com/OpScaleHub/keyfold> |
-| **Security provider?** | Yes. keyfold's purpose is to protect secret values. |
+| **Security provider?** | Yes. Keyfold's purpose is to protect secret values. |
 | **Languages** | Go |
 | **SBOM** | SPDX, attached to every GitHub release (`keyfold-sbom.spdx.json`); images also carry an SBOM attestation |
 | **Security docs** | [SECURITY.md](../../SECURITY.md), [threat model](threat-model.md), [design rationale](design-rationale.md), [recipient lifecycle](recipient-lifecycle.md), [disaster recovery](disaster-recovery.md) |
@@ -16,7 +16,7 @@ It summarises; the detail lives in the [threat model](threat-model.md), the
 
 ## Overview
 
-keyfold stores Kubernetes secrets in Git, encrypted. Each value is encrypted
+Keyfold stores Kubernetes secrets in Git, encrypted. Each value is encrypted
 once with a random content key. That key is then wrapped (GPG public-key
 encryption) to every recipient that should be able to read it: the
 controller in each target cluster, and an offline recovery key. A
@@ -27,7 +27,7 @@ controller in the cluster unwraps the key and writes a Kubernetes `Secret`.
 GitOps puts the desired state of a cluster in Git, but secret values can't
 go there in plaintext. Existing tools either encrypt to a single
 cluster-held key, which is lost along with the cluster, or move secrets to an
-external store, which adds a runtime dependency. keyfold's design goal is
+external store, which adds a runtime dependency. Keyfold's design goal is
 **recoverability**: losing a cluster, a controller or any one key must not
 lose a secret, and adding a cluster must not require re-encrypting values.
 
@@ -108,7 +108,7 @@ next external review.
 
 ## Project compliance
 
-keyfold doesn't claim compliance with any specific standard (FIPS, PCI-DSS,
+Keyfold doesn't claim compliance with any specific standard (FIPS, PCI-DSS,
 SOC 2 and so on). Its cryptography comes from Go's standard library and
 `golang.org/x/crypto` (XChaCha20-Poly1305) and from GnuPG (key wrapping).
 
@@ -135,7 +135,7 @@ SOC 2 and so on). Its cryptography comes from Go's standard library and
 - **Communication channels:**
   - Issues and pull requests on GitHub are the public channel.
   - Security reports go through GitHub private vulnerability reporting.
-- **Ecosystem:** keyfold is a CRD and a controller, and works with any apply
+- **Ecosystem:** Keyfold is a CRD and a controller, and works with any apply
   path: Argo CD, Flux, `kubectl` or Helm.
 
 ## Security issue resolution
@@ -171,6 +171,6 @@ SOC 2 and so on). Its cryptography comes from Go's standard library and
     controller of its own.
   - **External Secrets Operator** syncs from an external store, so it adds a
     runtime dependency that keyfold avoids.
-  - keyfold's distinguishing property is
+  - Keyfold's distinguishing property is
     recoverability: seal once to many recipients, and recover from Git plus
     any one key ([design rationale](design-rationale.md)).

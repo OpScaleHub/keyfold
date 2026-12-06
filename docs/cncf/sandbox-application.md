@@ -1,10 +1,10 @@
-# CNCF Sandbox application: working draft
+# CNCF Sandbox application
 
-A draft of the answers for the CNCF Sandbox application (filed as an issue
-in [cncf/sandbox](https://github.com/cncf/sandbox)). Each item is marked
-✅ ready, 🟡 needs work, or ⛔ blocked on something only the maintainers can
-do. Don't submit until there are no ⛔ items and the
-[roadmap's](../../ROADMAP.md) "project readiness" exit criteria are met.
+**Submitted 2026-12-06: [cncf/sandbox#565](https://github.com/cncf/sandbox/issues/565).**
+
+The answers as filed, kept here so they can be updated if the TOC asks
+questions. Each checklist item is marked ✅ ready, 🟡 still improving, or ⛔
+blocked on something only the maintainers can do.
 
 ## Readiness checklist
 
@@ -65,9 +65,9 @@ to any one company's platform.
 
 ### Org repo URL / project repo URL / additional repos
 
-- Project repo: <https://github.com/OpScaleHub/keyfold>. Leave the org repo
-  field to say that only this repository is in scope; the `OpScaleHub`
+- Org repo: `N/A`. Only this repository is in scope; the `OpScaleHub`
   organisation holds unrelated repositories.
+- Project repo: <https://github.com/OpScaleHub/keyfold>.
 - Additional repos: none.
 
 ### Website URL
@@ -218,9 +218,8 @@ convention and is not the project's name.
 
 ### Contacts and signatory
 
-⛔ The application contact email(s) and the signatory of the Contribution
-Agreement (individuals: name, country, email) are for the maintainers to fill
-in at submission. Keep personal emails out of this repository.
+Filled in on the application itself (the lead maintainer signs as an
+individual). Emails are kept out of this repository.
 
 ### CNCF contacts
 

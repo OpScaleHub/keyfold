@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Release: the controller image cross-compiles for arm64 instead of
+  building under QEMU emulation, and reuses a build cache. The image job
+  took about 20 minutes per release, almost all of it compiling arm64 Go
+  under emulation.
+- CNCF Sandbox: the maintainers agree to transfer the name, repository,
+  domain and accounts; the application draft records that and the trademark
+  search. New `docs/cncf/landscape.md` (Cloud Native Landscape entry) and
+  outlined SVG logos in `docs/assets/brand/`.
+
 - CNCF Sandbox readiness: `MAINTAINERS.md` uses the columns the application
   form requires (Name, GitHub ID, Company/Organization), with each
   maintainer's employer rather than a GitHub organisation; the chart lists the

@@ -1,0 +1,15 @@
+{"case":"fx-corrupt","key":"token","sha256":"a2744b394c4fdd620e8ff16dd04eafe74b7221653773ed1fbbbe02f1f822a5e8","bytes":57}
+{"case":"fx-missing-recipient","key":"token","sha256":"897981fc73b5078c0219f46adfb9e77e72fb24dd86e40f429dc393f0e0489828","bytes":57}
+{"case":"tc01-single","key":"password","sha256":"cc03b3b8730d2156693c14d28810dfe37fff48830a83fb46c711c8b7e77627c3","bytes":57}
+{"case":"tc02-multi","key":"DB_USER","sha256":"9da1e9a35a7aca6f7dbba5450ad621352312332124971e4a2dcf987156e938a7","bytes":60}
+{"case":"tc02-multi","key":"DB_PASSWORD","sha256":"29ac6b5a0f3cd62fcad47ae18b4b0bd2006a827e8bd2a1b16faa8e5c37ddd02a","bytes":60}
+{"case":"tc02-multi","key":"API_TOKEN","sha256":"d0ec6613448ba0a9ebb46d0e941de8a0e01d045de58264f48ae8e4fecccfc72f","bytes":60}
+{"case":"tc02-multi","key":"ca.crt","sha256":"0388a08619a034151f6422d0fe1f63fd61cd19dc0118e707d04df3dbc0e9aa39","bytes":60}
+{"case":"tc02-multi","key":"config.json","sha256":"cb6ceb37e5f254f5eeca6cf191466640d03381cf1ae7df37b0513306deb52e2e","bytes":60}
+{"case":"tc03-binary","key":"blob.bin","sha256":"905b737c61c9f4aa93f667b8625a41969d048e5f2e4014e0976ba7e71f77c83a","bytes":4124}
+{"case":"tc04-large","key":"bundle.pem","sha256":"33265d5ca46a3f306fb267e824402036382a151b1ee4918d142338096b622495","bytes":532505}
+{"case":"tc05-unicode","key":"note.txt","sha256":"9d638d1cc71274613c1c05b9b1334c317f57ff2c4e20b742e05ea2038491cbbf","bytes":88}
+{"case":"tc06-empty","key":"empty","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","bytes":0,"corrected":"harness defect: digest taken via yq, which read the empty value as null"}
+{"case":"tc06-empty","key":"nonempty","sha256":"9b54783d0993b369957b8fc5b87c7f4cd1f6d6b0a473ecc63d01c0e8f92bd8ef","bytes":41}
+{"case":"tc07-four-recipients","key":"token","sha256":"00e5dd1ed8791558ca50b1ce6a829b0258c44d330035eaeb93ba5f7f8c64706c","bytes":57}
+{"case":"tc08-retire","key":"token","sha256":"f33467da2b7212b1fea00c1d6752b159b35db0ec7b98b365677d79b4be65d252","bytes":57}

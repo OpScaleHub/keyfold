@@ -1,0 +1,33 @@
+apiVersion: keyfold.opscalehub.io/v1alpha1
+kind: GitSecret
+metadata:
+  annotations:
+    keyfold.opscalehub.io/recipient-roles: C032F00AC0598C9B3CD1B638B0EE3699A3AB09E2:controller
+    keyfold.opscalehub.io/source-repo: git@github.com:OpScaleHub/keyfold.git
+    keyfold.opscalehub.io/source-revision: 236b4d95f1e0f0880d8033f3a861fa2b45a7bba3
+  name: tc02-multi
+  namespace: study
+spec:
+  encryptedData:
+    API_TOKEN: UkVOQwEReGNoYWNoYTIwcG9seTEzMDUurWIwhaWMTyKT7iQdBKPBtg9fSbpIXo1S9FoffOGQjmoegVE4lqUaBubdM2ajjoabCmptI8Ku37g6wEpOH8jaG6eWipOdjLrd9P4P1St0cvDXMXL6P3Q5p6oaXAfDILT7MymV
+    DB_PASSWORD: UkVOQwEReGNoYWNoYTIwcG9seTEzMDU3rymShnEenbNMHpSop9AOmF40PEanlYZ7sOZzdB9aOhE4KUz1aMZV2QtJFiG3YK61knXa6GRNKv+gmYarza52YYAt0dhGoDSkyewgDxUul2KrLCuXeb+EWG+Usy1PdaSyJdRv
+    DB_USER: UkVOQwEReGNoYWNoYTIwcG9seTEzMDWlrf3+wJQux5/27v0uWSkdJBS9tyEx81IvxwOj8iQ78PF52f579fIeVbB/viFDNGV9nqx44P1WXoLdmYc1+vEH2FMx4dTe8rrMcPwpiwyJHULpDXdnYPSggYxZKdjB6HtVk/VC
+    ca.crt: UkVOQwEReGNoYWNoYTIwcG9seTEzMDWeICNNPd6rSxavimJKuiqKeMTFz4gDCCY/BZC1IqXRua4pwwLVMUH9waQ+wO3CBef1FzIO+vixu+GuMYn0+k8QhHoaeoI4sxLJ8QCY06PpWzNM64GnKPmkN1qSleiry0umexN7
+    config.json: UkVOQwEReGNoYWNoYTIwcG9seTEzMDXiQkAsRPc4022/zZ1PzVOQ4ID1INzve3P1lDx/tdb2cAK8haABKptsPIQYPf8KgK6uUKm7LEhkdCMDZrqR9HJ4/oL1PdfE5GlpsQzM9PVOvTj9nR08T0K5NgvExv6MflgaofY0
+  encryptedKey: |
+    -----BEGIN PGP MESSAGE-----
+
+    hF4DVzrvwfQYIIASAQdAKtjEehVxib2QI52oK7FOBnBkArMjBOrry4wYGc11GjYw
+    YtQp+XZ8NYstRRLchd4sJ3o2m40fB/a+UPisevYntHeGhNUFOMqrFUeSdChjAGNa
+    hF4DQjdwk+bPXL8SAQdAEDaAw3Upc237ZVo0296seSKoAI+SIEy7KYTn/3hHThEw
+    vQVANRvEAVCeGG7uN6/a4wc+bHNRPRozYhkgGhtJxxFieX1Dps38C/nG1zjWzbBP
+    hF4DY4Zri7AiBfMSAQdANUuXeEGZybUVI2w5wku7gHxP1jJ+MroWmjNXuA7XWV4w
+    BcIpp4axDQY3Ol8iNe2iSwsPKXLys2mR7cnPLEQcbRyc8oXLCIaD7KabRYsSEkx0
+    0lEBSMaJYcVlbWOyqXFxnX3CP2VmLmVpNmGsw0YaqPhwJ+LouZdjCoSoC8jeRLIe
+    1NOTcpMscQvKc5POhtkykJ9YzR5lslpn11y9fgdT40rU3dE=
+    =71XS
+    -----END PGP MESSAGE-----
+  recipients:
+  - 314A8F6ACE78D62C4D3662D779E1B9050E434117
+  - C032F00AC0598C9B3CD1B638B0EE3699A3AB09E2
+  - DA227928AD97E80E68AFDF825BA0B298EC682078

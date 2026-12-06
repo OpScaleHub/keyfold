@@ -1,0 +1,25 @@
+apiVersion: keyfold.opscalehub.io/v1alpha1
+kind: GitSecret
+metadata:
+  annotations:
+    keyfold.opscalehub.io/source-repo: git@github.com:OpScaleHub/keyfold.git
+    keyfold.opscalehub.io/source-revision: 236b4d95f1e0f0880d8033f3a861fa2b45a7bba3
+  name: tc01-single
+  namespace: study
+spec:
+  encryptedData:
+    password: UkVOQwEReGNoYWNoYTIwcG9seTEzMDW/9uMH4FN7Zz6DU7XbgFyKKBKfUOI9tS2zSigprr09JOB3YLhYW60y+D6CMpZGnXM/ktzsug4zpbHv8tXnTi48P3hpy3G3WZ0OeZgvePBAyeRWAbsjraX9z7i1cXSIoGCP
+  encryptedKey: |
+    -----BEGIN PGP MESSAGE-----
+
+    hF4D3NgdBCzpWDMSAQdARkKsgTW7LjQzI0qlok6P2MGQU5UFZgKrEe97lgycEFcw
+    j96xqmXQN27ejWniZGtRzcz+i81FVtQCYvnsZ/a0scPhXOelo1YV+quEHqyQJ08u
+    hF4D/ZBcmCXXbxESAQdAxPF9ejNYNAb8B4Lq6Nd91h+bjgFZIvxxLBDVwCZLCScw
+    Pfrk2P3jsV0+RH54/QuzH9L2LwHCVLIRfDAoyy0RDZ+V6SWiKd1aQy+2gHMIOVd3
+    0l4BVyGF9JGvfncqBQg8PN/Cxc/u1RbpuuZZfscl0ZXa7z0W5rjIm09tDlBFQzU5
+    hhbhDXdbkD5xH5BYKvkCVp97eKTSTSyY9HV2l2tLoAqdD0ShE9HrEbJ/10jzqvkg
+    =IDMD
+    -----END PGP MESSAGE-----
+  recipients:
+  - 76174B6D7FB88AC4DA3BF58F7F9A50D419BF7B05
+  - CB986B959E9C753F38F95178279B1F9486940E3C

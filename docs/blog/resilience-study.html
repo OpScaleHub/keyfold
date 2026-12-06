@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Proving recoverability: a resilience study of Keyfold</title>
+<meta name="description" content="We tested, on two real clusters, whether a separately provisioned Keyfold controller can recover encrypted Secrets without the original controller's key. It can. Here is how we tested it, what we found, and what we did not prove." />
+<meta name="theme-color" content="#10151A" />
+<link rel="canonical" href="https://keyfold.opscale.ir/blog/resilience-study.html" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://keyfold.opscale.ir/blog/resilience-study.html" />
+<meta property="og:site_name" content="Keyfold" />
+<meta property="og:title" content="Proving recoverability: a resilience study of Keyfold" />
+<meta property="og:description" content="A second controller, holding only its own key, recovered every test Secret byte for byte on two real clusters, through restarts, a reinstall and the retirement of the old key." />
+<meta property="og:image" content="https://keyfold.opscale.ir/assets/og-image.png" />
+<meta property="og:image:alt" content="Keyfold" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Proving recoverability: a resilience study of Keyfold" />
+<meta name="twitter:description" content="A second controller, holding only its own key, recovered every test Secret byte for byte on two real clusters, through restarts, a reinstall and the retirement of the old key." />
+<meta name="twitter:image" content="https://keyfold.opscale.ir/assets/og-image.png" />
+<meta name="twitter:image:alt" content="Keyfold" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png" />
+<link rel="shortcut icon" href="/favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+<link rel="stylesheet" href="/assets/site.css" />
+<link rel="alternate" type="application/atom+xml" title="Keyfold blog" href="/blog/feed.xml" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site">
+  <div class="container nav-row">
+    <a class="wordmark" href="/"><span class="mark">§</span>Keyfold</a>
+    <nav class="links" aria-label="Primary">
+      <a class="hide-narrow" href="/#why">Why</a>
+      <a class="hide-narrow" href="/#how">How it works</a>
+      <a class="hide-narrow" href="/#lifecycle">Clusters &amp; keys</a>
+      <a class="hide-narrow" href="/#security">Security</a>
+      <a href="/#install">Install</a>
+      <a href="/blog/">Blog</a>
+      <a href="https://github.com/OpScaleHub/keyfold" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle color theme">
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<header class="blog-head">
+  <div class="container">
+    <p class="eyebrow">Research · v0.12.13</p>
+    <h1>Proving recoverability: an end-to-end resilience study of Keyfold's multi-recipient encryption</h1>
+    <p class="meta"><time datetime="2026-12-06">6 December 2026</time> · The Keyfold maintainers</p>
+  </div>
+</header>
+<div class="container">
+<article class="prose">
+
+<p>Encrypted secrets in Git are only as safe as your ability to decrypt them later. If the one controller that holds the key disappears, a perfect encryption scheme becomes a perfect way to lose data. Keyfold is built on the opposite promise: <strong>the encrypted repository plus any one authorized recipient key is enough to recover every secret.</strong> We wanted to see that promise hold on real clusters, not only in unit tests.</p>
+
+<p>Short version: it held, on both clusters we tested. The <a href="/research/resilience-recovery/">full report</a> and <a href="/research/resilience-recovery/slides/">slides</a> have the details; the harness and sanitized evidence are <a href="https://github.com/OpScaleHub/keyfold/tree/main/docs/research/resilience-recovery">in the repository</a>.</p>
+
+<h2>How Keyfold encrypts, briefly</h2>
+
+<p>Each <code>GitSecret</code> encrypts its values with one random content key, using XChaCha20-Poly1305 with the namespace, object name and key name bound in as associated data. That content key is then encrypted with OpenPGP to <em>every</em> recipient: the in-cluster controller, the people who maintain the secret, and an offline recovery key. Any one of them can decrypt. Adding or removing a recipient re-wraps only that small key blob.</p>
+
+<h2>The question</h2>
+
+<p>Can a <strong>second, independently provisioned controller</strong> recover Secrets without ever touching the original controller's private key? And does that still hold after restarts, a reinstall, and the retirement of the old key?</p>
+
+<h2>How we tested it</h2>
+
+<ul>
+  <li><strong>Two clusters, kept apart.</strong> Both are real, in-use k0s clusters running Keyfold v0.12.13. Each run had its own keys and its own test data. Nothing was shared.</li>
+  <li><strong>No production keys.</strong> The "original" controller in the experiment was a disposable test identity. The clusters' real controllers and keys were never used, and we compared hashes of every production object before, during and after.</li>
+  <li><strong>An isolated control plane.</strong> Keyfold controllers pick their work by namespace, and the production controllers watch every namespace. A second controller on the same API server would have processed the same test objects. So the test controller ran inside a <a href="https://www.vcluster.com" target="_blank" rel="noopener">vcluster</a> (Apache-2.0): its own API server, in one disposable namespace, with its pods on the real nodes.</li>
+  <li><strong>Checksums, not eyeballs.</strong> Every test value was hashed (SHA-256) before sealing, and the Secret the controller wrote was hashed again after recovery. A per-run marker string let us check that no plaintext reached logs or evidence.</li>
+  <li><strong>Criteria first.</strong> Hypotheses and pass criteria were written before the first test. Every deviation was appended to the record, not edited in.</li>
+</ul>
+
+<h2>What we found</h2>
+
+<table>
+  <thead><tr><th>Claim</th><th>Cluster 1</th><th>Cluster 2</th></tr></thead>
+  <tbody>
+    <tr><td>A controller with only its own key recovers every value exactly</td><td>Pass, 7/7 cases</td><td>Pass, 7/7 cases</td></tr>
+    <tr><td>Survives a restart, and an uninstall plus reinstall</td><td>Pass</td><td>Pass</td></tr>
+    <tr><td>Retiring the old key: values unchanged, new key still recovers</td><td>Pass</td><td>Pass</td></tr>
+    <tr><td>Bad keys and bad ciphertext fail closed</td><td>Pass</td><td>Pass</td></tr>
+    <tr><td>Production unchanged</td><td>45/45 objects</td><td>4/4 objects</td></tr>
+  </tbody>
+</table>
+
+<p><strong>Recovery works.</strong> The test controller recovered all seven test cases on both clusters, and every value matched exactly. The cases included 4 KiB of random binary, an empty value, Persian, CJK and emoji text with control characters, a five-key Secret, a four-recipient object and a payload of about 512 KiB.</p>
+
+<p><strong>It survives restarts and reinstalls.</strong> We uninstalled the controller, deleted every Secret it had written, and reinstalled it with the same key. It rebuilt all of them from ciphertext in 23 seconds on one cluster and 55 seconds on the other, where that time included pulling images over a slow link.</p>
+
+<p><strong>Rewrapping really is cheap.</strong> Across 20 rewraps, the encrypted values were byte-identical before and after. Only the wrapped key changed.</p>
+
+<p><strong>Retirement is not revocation, as designed.</strong> After we removed the old key and destroyed it, the new controller still recovered everything. But <em>before</em> we destroyed it, the removed key could still decrypt a copy of the object made before its removal. That is how envelope encryption works, and Keyfold's <a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/adr/0004-rewrap-is-not-revocation.md">ADR-0004</a> says so. To cut a key off from past copies, run <code>keyfold rekey</code>; we confirmed it changes the encrypted values.</p>
+
+<p><strong>It fails closed.</strong> A flipped byte, an object not wrapped to the controller, an object copied under a new name, a garbage key and a missing key all left no partial Secret. The object reported <code>Ready=False</code> with a clear reason, and recovered once the input was fixed. While the controller was down, existing Secrets kept serving: availability and recoverability are different properties, and Keyfold keeps them apart.</p>
+
+<h2>What we did not prove</h2>
+
+<ul>
+  <li>That two controllers can share one API server. They can't safely unless their namespaces are disjoint, and the supported model is one controller per cluster.</li>
+  <li>That you can swap out a live production controller. We used disposable keys; replacing a real one is its own migration.</li>
+  <li>Anything about losing the ciphertext itself. Mirror your Git repository.</li>
+  <li>Results for other Kubernetes distributions, versions or architectures.</li>
+</ul>
+
+<h2>Small things we noticed</h2>
+
+<p>None of these affects confidentiality:</p>
+<ul>
+  <li>A restarted controller waits about 15 seconds for its previous leader lease to expire before reconciling. Existing Secrets keep serving meanwhile.</li>
+  <li>GitSecrets larger than 256 KiB need server-side apply (<code>kubectl apply --server-side</code>, or Argo CD's <code>ServerSideApply=true</code>).</li>
+  <li><code>keyfold unseal</code> treats <code>/dev/null</code> as a terminal and refuses to write to it; pipe the output instead.</li>
+  <li>The controller reads its key at start, so replacing its key Secret needs a restart.</li>
+</ul>
+<p>We will pick these up as small, separate changes.</p>
+
+<h2>Reproduce it</h2>
+
+<p>The harness, the test definitions, the sanitized evidence and every deviation are in <a href="https://github.com/OpScaleHub/keyfold/tree/main/docs/research/resilience-recovery"><code>docs/research/resilience-recovery/</code></a>. Run it against a test cluster first.</p>
+
+<p><em>This study was planned, run and written by Keyfold's maintainers. It is not an independent security audit, a certification, or an endorsement by the CNCF or any other organization.</em></p>
+
+</article>
+</div>
+</main>
+
+<footer class="site">
+  <div class="container footer-row">
+    <span><span class="footer-mark">§</span> Keyfold</span>
+    <span><a href="https://github.com/OpScaleHub/keyfold" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/OpScaleHub/keyfold/releases" target="_blank" rel="noopener">Releases</a> · <a href="https://github.com/OpScaleHub/keyfold/tree/main/docs" target="_blank" rel="noopener">Docs</a> · <a href="https://github.com/OpScaleHub/keyfold/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var btn = document.getElementById('themeToggle');
+  var stored = localStorage.getItem('theme');
+  if (stored) root.setAttribute('data-theme', stored);
+  btn.addEventListener('click', function(){
+    var current = root.getAttribute('data-theme');
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var isDark = current ? current === 'dark' : prefersDark;
+    var next = isDark ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+apiVersion: keyfold.opscalehub.io/v1alpha1
+kind: GitSecret
+metadata:
+  annotations:
+    keyfold.opscalehub.io/source-repo: git@github.com:OpScaleHub/keyfold.git
+    keyfold.opscalehub.io/source-revision: 236b4d95f1e0f0880d8033f3a861fa2b45a7bba3
+  name: tc02-multi
+  namespace: study
+spec:
+  encryptedData:
+    API_TOKEN: UkVOQwEReGNoYWNoYTIwcG9seTEzMDUurWIwhaWMTyKT7iQdBKPBtg9fSbpIXo1S9FoffOGQjmoegVE4lqUaBubdM2ajjoabCmptI8Ku37g6wEpOH8jaG6eWipOdjLrd9P4P1St0cvDXMXL6P3Q5p6oaXAfDILT7MymV
+    DB_PASSWORD: UkVOQwEReGNoYWNoYTIwcG9seTEzMDU3rymShnEenbNMHpSop9AOmF40PEanlYZ7sOZzdB9aOhE4KUz1aMZV2QtJFiG3YK61knXa6GRNKv+gmYarza52YYAt0dhGoDSkyewgDxUul2KrLCuXeb+EWG+Usy1PdaSyJdRv
+    DB_USER: UkVOQwEReGNoYWNoYTIwcG9seTEzMDWlrf3+wJQux5/27v0uWSkdJBS9tyEx81IvxwOj8iQ78PF52f579fIeVbB/viFDNGV9nqx44P1WXoLdmYc1+vEH2FMx4dTe8rrMcPwpiwyJHULpDXdnYPSggYxZKdjB6HtVk/VC
+    ca.crt: UkVOQwEReGNoYWNoYTIwcG9seTEzMDWeICNNPd6rSxavimJKuiqKeMTFz4gDCCY/BZC1IqXRua4pwwLVMUH9waQ+wO3CBef1FzIO+vixu+GuMYn0+k8QhHoaeoI4sxLJ8QCY06PpWzNM64GnKPmkN1qSleiry0umexN7
+    config.json: UkVOQwEReGNoYWNoYTIwcG9seTEzMDXiQkAsRPc4022/zZ1PzVOQ4ID1INzve3P1lDx/tdb2cAK8haABKptsPIQYPf8KgK6uUKm7LEhkdCMDZrqR9HJ4/oL1PdfE5GlpsQzM9PVOvTj9nR08T0K5NgvExv6MflgaofY0
+  encryptedKey: |
+    -----BEGIN PGP MESSAGE-----
+
+    hF4DVzrvwfQYIIASAQdARFRoph+UV2CGrD6SJu48u8y41mwKOBWlqsHbZPtiVS4w
+    vfPoFiCaBJ+eewsjrwss/pbYJBq7lnCzv6vyXuQIxm1i1P5OiZVlrIn+R4vPn+/B
+    hF4DQjdwk+bPXL8SAQdA/Xgnpwrmnsb7qZl8+8SLCoT5Fa5tJPKXOF8v0sYfbhQw
+    srs1QmSUD70fgD27EP4KcDmkTAs6ApZoO6dSs3nbsM/PdPECEx7wNRmRkXbWYw6u
+    0lEBC6Zo9rsp1CYZV/qt0dYv5K5xRi9FSxnXYl8xGuIAOP+1G891Ax3RK/SEabq9
+    Pxsc4g7za+OGd4VnFeP8CmFmT3IYCZxJ7AdWGZYwLkYySmE=
+    =BgyL
+    -----END PGP MESSAGE-----
+  recipients:
+  - 314A8F6ACE78D62C4D3662D779E1B9050E434117
+  - DA227928AD97E80E68AFDF825BA0B298EC682078

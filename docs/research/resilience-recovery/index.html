@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Keyfold resilience and recoverability study (v0.12.13)</title>
+<meta name="description" content="Report: can a separately provisioned Keyfold controller recover encrypted Kubernetes Secrets without the original controller's private key? Method, results, integrity checks and limitations from two independent clusters." />
+<meta name="theme-color" content="#10151A" />
+<link rel="canonical" href="https://keyfold.opscale.ir/research/resilience-recovery/" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://keyfold.opscale.ir/research/resilience-recovery/" />
+<meta property="og:site_name" content="Keyfold" />
+<meta property="og:title" content="Keyfold resilience and recoverability study" />
+<meta property="og:description" content="Independent recovery, restart and reinstall, key retirement and fail-closed behaviour, tested on two clusters with Keyfold v0.12.13." />
+<meta property="og:image" content="https://keyfold.opscale.ir/assets/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png" />
+<link rel="shortcut icon" href="/favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+<link rel="stylesheet" href="/assets/site.css" />
+<link rel="alternate" type="application/atom+xml" title="Keyfold blog" href="/blog/feed.xml" />
+<style>
+.prose pre.fig{font-size:.78rem;line-height:1.35;overflow-x:auto}
+.verdict{font-weight:700}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:.25rem 1.25rem}
+.docs-list li{margin:.2rem 0}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site">
+  <div class="container nav-row">
+    <a class="wordmark" href="/"><span class="mark">§</span>Keyfold</a>
+    <nav class="links" aria-label="Primary">
+      <a class="hide-narrow" href="/#why">Why</a>
+      <a class="hide-narrow" href="/#how">How it works</a>
+      <a class="hide-narrow" href="/#lifecycle">Clusters &amp; keys</a>
+      <a class="hide-narrow" href="/#security">Security</a>
+      <a href="/#install">Install</a>
+      <a href="/blog/">Blog</a>
+      <a href="https://github.com/OpScaleHub/keyfold" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle color theme">
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<header class="blog-head">
+  <div class="container">
+    <p class="eyebrow">Research report</p>
+    <h1>Keyfold resilience and recoverability study</h1>
+    <p class="meta"><time datetime="2026-12-06">6 December 2026</time> · Keyfold v0.12.13 · The Keyfold maintainers · <a href="/research/resilience-recovery/slides/">Slides</a> · <a href="/blog/resilience-study.html">Blog post</a></p>
+  </div>
+</header>
+<div class="container">
+<article class="prose">
+
+<h2 id="summary">Summary</h2>
+<p>We tested, in two independently operated Kubernetes clusters, whether a separately provisioned Keyfold controller can recover encrypted Secrets <strong>without access to the original controller's private key</strong>. It can. In both clusters a test controller holding only its own key recovered every value of seven synthetic test cases exactly, after a restart, and after an uninstall and reinstall with the retained key. Retiring the original (disposable) key changed only the wrapped content key, never the encrypted values. Every failure condition we introduced failed closed. Production controllers, keys, Secrets and GitOps configuration were unchanged throughout, verified by digest.</p>
+
+<h2 id="question">Question and hypotheses</h2>
+<p>Written before execution:</p>
+<ul>
+  <li><strong>H1, independent recovery.</strong> A controller B holding only key B reconciles GitSecrets originally sealed to A′ (plus a test recovery key R), after a supported rewrap that adds B, into Secrets identical to the originals.</li>
+  <li><strong>H2, persistence.</strong> H1 holds after a pod restart and after uninstall and reinstall of B with its retained key.</li>
+  <li><strong>H3, retirement.</strong> After removing A′ from the recipients and destroying its key, a new controller B′ still recovers; the encrypted values are unchanged by adding and removing recipients.</li>
+  <li><strong>H4, fail-closed.</strong> Wrong or missing keys, corrupted ciphertext and moved objects produce <code>Ready=False</code>, no plaintext and no partial Secret, and recover once corrected.</li>
+</ul>
+
+<h2 id="method">Method</h2>
+<p><strong>Why a virtual control plane.</strong> A source audit showed that a Keyfold controller reconciles every <code>GitSecret</code> in the namespaces it watches, with no per-object selector. Both production controllers watch all namespaces. A second controller on the same API server would therefore see the test objects too, and the two would overwrite each other's status. Narrowing the production controller's scope would have meant changing production configuration, which the study ruled out. B therefore ran inside a <a href="https://www.vcluster.com" target="_blank" rel="noopener">vcluster</a> 0.38.0 (open-source build, Apache-2.0): its own API server and datastore, in one labelled, disposable namespace, with its pods scheduled on the real nodes.</p>
+
+<pre class="fig"><code>host cluster ─┬─ Controller A  (production, all namespaces, untouched)
+              └─ ns kf-study-&lt;run&gt;   (labelled, ResourceQuota)
+                   └─ vcluster API server
+                        ├─ CRD gitsecrets.keyfold.opscalehub.io   (virtual)
+                        ├─ Controller B    watch [study]          key B only
+                        ├─ Controller B″   watch [study-retire]   key B″ only, own namespace
+                        └─ test GitSecrets ──▶ test Secrets        (never in the host API)</code></pre>
+
+<p><strong>Identities.</strong> A′, B, B′, A″, B″ and a test recovery key R were generated per run and per cluster in separate GnuPG homes, and destroyed at teardown. B's key went only into B's Secret. No production key was read.</p>
+<p><strong>Data.</strong> Seven synthetic cases: a single value; five keys; 4 KiB of random binary with NUL and 0xFF bytes; a payload of about 512 KiB; Persian, CJK, emoji, quotes, backticks and control characters; an empty value; and a four-recipient object. Each value was hashed (SHA-256) before sealing and the plaintext deleted. A per-run marker inside each value allowed log and evidence scans without knowing the values.</p>
+<p><strong>Operations.</strong> Only supported Keyfold commands: <code>keyfold seal</code>, <code>keyfold recipients add|remove</code>, <code>keyfold rekey</code>, the unmodified Helm chart, and <code>kubectl apply --server-side</code>.</p>
+<p><strong>Integrity.</strong> Before the experiment, every production GitSecret spec, keyfold-managed Secret, controller Deployment and controller key Secret was hashed; the comparison was repeated after each test and after teardown, and the run would have stopped on any difference.</p>
+
+<h2 id="results">Results</h2>
+
+<table>
+  <thead><tr><th>Test</th><th>Cluster 1</th><th>Cluster 2</th></tr></thead>
+  <tbody>
+    <tr><td>T1 Baseline</td><td>PASS: 21/21 GitSecrets Ready, 33/33 Argo CD apps Synced and Healthy</td><td>PASS: 1/1 Ready, 19 apps Healthy (one already out of sync before the study)</td></tr>
+    <tr><td>T2 Provision B (isolation)</td><td>PASS: own fingerprint only; no cluster-wide Secret access</td><td>PASS</td></tr>
+    <tr><td>T3 Rewrap adds B</td><td>PASS: 10/10 objects, encrypted values unchanged</td><td>PASS: 10/10</td></tr>
+    <tr><td>T4 Independent recovery (H1)</td><td class="verdict">PASS: 7/7 cases, every value equal; 0.36–0.98 s per object</td><td class="verdict">PASS: 7/7; 2.6–12.5 s per object</td></tr>
+    <tr><td>T5 Restart (H2)</td><td>PASS: deleted Secret recreated 18.5 s after restart</td><td>PASS: 13.2 s</td></tr>
+    <tr><td>T6 Uninstall + reinstall (H2)</td><td>PASS: all 7 rebuilt from ciphertext in 23.2 s</td><td>PASS: 55.2 s (includes image pull)</td></tr>
+    <tr><td>T7 Failure handling (H4)</td><td>PASS: every case fail-closed, recovered after correction</td><td>PASS</td></tr>
+    <tr><td>T8 Key retirement (H3)</td><td>PASS</td><td>PASS</td></tr>
+    <tr><td>Plaintext marker in logs</td><td>0 hits in 5 scans</td><td>0 hits in 5 scans</td></tr>
+    <tr><td>Production integrity</td><td>45/45 objects unchanged, 8 comparisons</td><td>4/4 unchanged, 8 comparisons</td></tr>
+  </tbody>
+</table>
+
+<h3>Failure handling (T7), both clusters</h3>
+<table>
+  <thead><tr><th>Condition</th><th>Observed</th></tr></thead>
+  <tbody>
+    <tr><td>One byte of ciphertext flipped</td><td><code>UnsealFailed</code>, authentication failure; no Secret</td></tr>
+    <tr><td>Object not wrapped to B</td><td><code>UnsealFailed</code>, "No secret key"; fixed by <code>recipients add B</code></td></tr>
+    <tr><td>Invalid fingerprint in <code>spec.recipients</code></td><td>Rejected by the API server (CRD schema)</td></tr>
+    <tr><td>Same ciphertext under another name</td><td><code>UnsealFailed</code>: values are bound to namespace, name and key</td></tr>
+    <tr><td>Invalid key, cold start</td><td>Controller exits at key import, CrashLoopBackOff; existing Secrets keep serving</td></tr>
+    <tr><td>Missing key, cold start</td><td>Pod cannot mount the key and stays Pending</td></tr>
+    <tr><td>Bad key during a rolling restart</td><td>The new pod fails; the old pod keeps reconciling</td></tr>
+    <tr><td>Controller killed while Secrets were deleted</td><td>All recreated after restart, every value equal</td></tr>
+  </tbody>
+</table>
+
+<h3>Key retirement (T8)</h3>
+<table>
+  <thead><tr><th>State</th><th>Recipients</th><th>Wrapped key</th><th>Encrypted values</th></tr></thead>
+  <tbody>
+    <tr><td>Sealed</td><td>A″, R</td><td>K0</td><td>D</td></tr>
+    <tr><td>Add B″</td><td>A″, B″, R</td><td>K1</td><td>D (identical)</td></tr>
+    <tr><td>Remove A″</td><td>B″, R</td><td>K2</td><td>D (identical)</td></tr>
+    <tr><td>Destroy A″'s key</td><td>B″, R</td><td>K2</td><td>D; B″ still recovers</td></tr>
+    <tr><td>Rekey</td><td>B″, R</td><td>K3</td><td>D′ (new); B″ recovers</td></tr>
+  </tbody>
+</table>
+<p>Before its key was destroyed, A″ could still decrypt a copy made <em>before</em> its removal, and could not open the retired object. Removing a recipient is not revocation; <code>rekey</code> is. This is the documented design (<a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/adr/0004-rewrap-is-not-revocation.md">ADR-0004</a>).</p>
+
+<h2 id="observations">Observations</h2>
+<p>None affects confidentiality or the recovery result.</p>
+<ul>
+  <li><strong>One controller per cluster</strong> is the supported model. Two releases in one namespace share a leader lease; the second stands by while reporting Ready. The study's second controller ran in its own namespace.</li>
+  <li>A restarted controller waits about 15 s for its previous lease before reconciling.</li>
+  <li>GitSecrets above 256 KiB need server-side apply.</li>
+  <li><code>keyfold unseal</code> treats <code>/dev/null</code> as a terminal and refuses to write to it.</li>
+  <li>The controller reads its key at start; replacing the key Secret needs a restart.</li>
+</ul>
+
+<h2 id="deviations">Deviations</h2>
+<p>All deviations are recorded with the raw before-and-after records. In summary: client-side apply could not carry the 512 KiB case, so all applies used server-side apply and the recovery test was rerun from a clean state. Seven defects in our own test harness were found and fixed during the runs; where one affected an expected value, the original and the corrected value are both kept. Test 8 needed a second attempt on Cluster 1 and a third on Cluster 2. On Cluster 2 the virtual control plane used ephemeral storage (the cluster's default storage retains volumes) and an alternative CoreDNS image source. Recovery on Cluster 2 was 3–13 times slower; we report it as measured and did not investigate the cause.</p>
+
+<h2 id="limitations">Threats to validity and limitations</h2>
+<ul>
+  <li>Two clusters, one distribution (k0s 1.36.2, amd64), one Keyfold version (v0.12.13), single runs.</li>
+  <li>The test controller ran against a virtual API server on the real nodes. This shows recovery, not two controllers sharing one API server.</li>
+  <li>Disposable identities stood in for the original controller. Retiring a disposable key does not show that a live production controller can be replaced; that is a separate migration.</li>
+  <li>Key custody and the ciphertext are assumed to survive. If the repository holding the GitSecrets is lost, nothing here helps.</li>
+  <li>A controlled exercise, not a full disaster: no cluster, registry, Git host or network was lost.</li>
+  <li>Synthetic data; timings are indicative only.</li>
+  <li>vcluster copies Secrets mounted by the test controller's pod (its test key) into the host study namespace for the run's duration.</li>
+  <li>Planned, run and written by the project's maintainers with an AI assistant.</li>
+</ul>
+
+<h2 id="documents">Documents and evidence</h2>
+<ul class="docs-list">
+  <li><a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/research/resilience-recovery/executive-summary.md">Executive summary</a></li>
+  <li><a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/research/resilience-recovery/results.md">Results</a> · <a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/research/resilience-recovery/cluster-1-report.md">Cluster 1 report</a> · <a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/research/resilience-recovery/cluster-2-report.md">Cluster 2 report</a> · <a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/research/resilience-recovery/post-study-integrity.md">Post-study integrity</a></li>
+  <li><a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/research/resilience-recovery/architecture-audit.md">Architecture audit</a> · <a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/research/resilience-recovery/methodology.md">Methodology</a> · <a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/research/resilience-recovery/test-cases.md">Test cases</a> · <a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/research/resilience-recovery/experimental-architecture.md">Experimental architecture</a> · <a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/research/resilience-recovery/diagrams/README.md">Diagrams</a></li>
+  <li><a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/research/resilience-recovery/limitations.md">Limitations</a> · <a href="https://github.com/OpScaleHub/keyfold/blob/main/docs/research/resilience-recovery/reproducibility.md">Reproducing the study</a> · <a href="https://github.com/OpScaleHub/keyfold/tree/main/docs/research/resilience-recovery/harness">Harness</a> · <a href="https://github.com/OpScaleHub/keyfold/tree/main/docs/research/resilience-recovery/evidence">Sanitized evidence</a></li>
+</ul>
+
+<p><em>This is an engineering study by Keyfold's maintainers. It is not an independent security audit, a certification, or an endorsement by the CNCF or any other organization.</em></p>
+
+</article>
+</div>
+</main>
+
+<footer class="site">
+  <div class="container footer-row">
+    <span><span class="footer-mark">§</span> Keyfold</span>
+    <span><a href="/blog/">Blog</a> · <a href="https://github.com/OpScaleHub/keyfold" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/OpScaleHub/keyfold/releases" target="_blank" rel="noopener">Releases</a> · <a href="https://github.com/OpScaleHub/keyfold/tree/main/docs" target="_blank" rel="noopener">Docs</a> · <a href="https://github.com/OpScaleHub/keyfold/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var btn = document.getElementById('themeToggle');
+  var stored = localStorage.getItem('theme');
+  if (stored) root.setAttribute('data-theme', stored);
+  btn.addEventListener('click', function(){
+    var current = root.getAttribute('data-theme');
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var isDark = current ? current === 'dark' : prefersDark;
+    var next = isDark ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+  });
+})();
+</script>
+</body>
+</html>

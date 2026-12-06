@@ -1,0 +1,29 @@
+apiVersion: keyfold.opscalehub.io/v1alpha1
+kind: GitSecret
+metadata:
+  annotations:
+    keyfold.opscalehub.io/recipient-roles: 8305555AED4F971B64C5DD29B6CDBC396DF84EA6:controller
+    keyfold.opscalehub.io/source-repo: git@github.com:OpScaleHub/keyfold.git
+    keyfold.opscalehub.io/source-revision: 236b4d95f1e0f0880d8033f3a861fa2b45a7bba3
+  name: tc05-unicode
+  namespace: study
+spec:
+  encryptedData:
+    note.txt: UkVOQwEReGNoYWNoYTIwcG9seTEzMDXznO51B91wMbjffq4sNReoVmiy+PtXiS7LGkdgDy/4ePujkllxbDvKKQjukcCIbw0lCw4xsYECfzAf8po/abVGOa22/yuPCDJyTLwAGHtkSRRTTBZpQ9GkUya2EDv8UV7OkwPZrxXCoR/PgD3y+jhxZ1b5ki1u1KiukJf7kpgOrA==
+  encryptedKey: |
+    -----BEGIN PGP MESSAGE-----
+
+    hF4D3NgdBCzpWDMSAQdAqVtnrlMVkXZyCxmkf7MMgXhMRXRk0XplgFEBT59/WX0w
+    tav2KClTbKJsB47qunPekS+5oXC5CSAO7O7MoRoGetj10x13Z/Lj/fsqn54b/oGS
+    hF4D/ZBcmCXXbxESAQdAOR+AYYSYYv605SGshU3pYaDzB1ZP5xyOZNnukHqpuXcw
+    PGk/tZG6aBFUp0wUPi38ZNmgtImX7Q9Ds4wA+E92GaF+Ymgk1SVPrg74ecO5kGwr
+    hF4DnWZXDvhWG4ESAQdAcs5XL38DwUiGbOvyw67m1Cn9TbYHjHZv5/V6fvQDOiQw
+    MZ5lFibge2dT6iJ6BSILQy9i5tU3+6jBow/CJ5SiHpuhCk+bgM7f4yH6BuhvMk7d
+    0lwBPmhooigPdPsLaDBKRymUzaynNhU60O83DyTEQ4na6c+hG0rAf+aW/hIVrEl4
+    cl4y8s9fuUOM2aTflRC+AgEaB2Hr/0FUBo1/OJda/UJiCveg4meQfikA8P5ngw==
+    =kj1E
+    -----END PGP MESSAGE-----
+  recipients:
+  - 76174B6D7FB88AC4DA3BF58F7F9A50D419BF7B05
+  - 8305555AED4F971B64C5DD29B6CDBC396DF84EA6
+  - CB986B959E9C753F38F95178279B1F9486940E3C

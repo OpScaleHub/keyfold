@@ -1,0 +1,17 @@
+# Cluster 2 deviations (see methodology.md, Deviations):
+# - the node cannot pull from Docker Hub (HTTP 403), where the default CoreDNS
+#   image lives. CoreDNS cannot simply be disabled: the syncer will not create
+#   pods until the virtual DNS service has an IP. Use the identical upstream
+#   image from registry.k8s.io instead, which this cluster's containerd
+#   already mirrors through its in-cluster pull-through cache.
+# - the default StorageClass reclaims with Retain: a PVC would leave the
+#   virtual control plane's database (test ciphertext, test key copy) on a
+#   node disk after teardown; emptyDir is removed with the pod
+controlPlane:
+  coredns:
+    deployment:
+      image: registry.k8s.io/coredns/coredns:v1.14.2
+  statefulSet:
+    persistence:
+      volumeClaim:
+        enabled: false

@@ -1,0 +1,26 @@
+apiVersion: keyfold.opscalehub.io/v1alpha1
+kind: GitSecret
+metadata:
+  annotations:
+    keyfold.opscalehub.io/source-repo: git@github.com:OpScaleHub/keyfold.git
+    keyfold.opscalehub.io/source-revision: 236b4d95f1e0f0880d8033f3a861fa2b45a7bba3
+  name: tc06-empty
+  namespace: study
+spec:
+  encryptedData:
+    empty: UkVOQwEReGNoYWNoYTIwcG9seTEzMDW9cNf4FLUlijRJMOPbjCssITEMt6fmXqs+tEHTDLP6lLs3uyZAgMRb
+    nonempty: UkVOQwEReGNoYWNoYTIwcG9seTEzMDXGr2PMjQyw3qYfGFY+r5R7qAAMX4EzZKiSPXtBMo2Qw80NcJVlUMlxalMw+gAYXCMQ1F9fk+l512WtVsA8gz91tPNFHM0rl9iNnML+BnSKi/s=
+  encryptedKey: |
+    -----BEGIN PGP MESSAGE-----
+
+    hF4DVzrvwfQYIIASAQdApTO0mP2BJ7m+K4NrTtf6iVi6IEqpYZBl6MdebCJx/zow
+    1I9+BdPF8Ng+VM4rAmAfWlRyqfPe3EozJEg0CII8t0wfkbrFR3kr9B+pNkZHfqik
+    hF4DQjdwk+bPXL8SAQdAh7I2C/59LhAJP9Vou4RumgTAhLmtOIS+itwSAHT8ZVAw
+    Go5am0OZjsa3lmQR8MaOBJTlO+pXAof/QuqPaQhUZ6XoBocGYj/Rx+FXUqzuOeLQ
+    0l4BAwo/ZtS2Vzo+PueDRbwsghaKkWORZqZ3ekh1/F2d4Qa0e6/2Orq0rv3jzeRk
+    H3REB+aGytyeki6Fp+pGmq7F1Eed2utMdWeqO1orCfXocvtv9v1aVoWosQqxS1xc
+    =GDVL
+    -----END PGP MESSAGE-----
+  recipients:
+  - 314A8F6ACE78D62C4D3662D779E1B9050E434117
+  - DA227928AD97E80E68AFDF825BA0B298EC682078

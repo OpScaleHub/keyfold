@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- CNCF Sandbox readiness: `MAINTAINERS.md` uses the columns the application
+  form requires (Name, GitHub ID, Company/Organization), with each
+  maintainer's employer rather than a GitHub organisation; the chart lists the
+  maintainers by name on Artifact Hub; the sandbox application draft now
+  follows the form field by field; new Day 0 General Technical Review at
+  `docs/cncf/general-technical-review.md`.
+
 - Site: an "under the hood" slide walkthrough at `/under-the-hood/` (architecture, envelope, key lifecycle, multi-tenant admission, Git plugin, supply chain); the landing page now shows the latest release instead of a hard-coded version.
 
 ## v0.12.11 — 2026-12-06

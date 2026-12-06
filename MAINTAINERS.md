@@ -4,9 +4,9 @@ Maintainers review and merge pull requests, cut releases, and triage
 security reports. [GOVERNANCE.md](GOVERNANCE.md) describes how decisions are
 made and how someone becomes a maintainer.
 
-| Name | GitHub | Affiliation | Areas |
+| Name | GitHub ID | Company/Organization | Areas |
 |---|---|---|---|
-| AliReza Taleghani | [@AliRezaTaleghani](https://github.com/AliRezaTaleghani) | OpScaleHub | Lead maintainer; all areas, security response |
+| AliReza Taleghani | [@AliRezaTaleghani](https://github.com/AliRezaTaleghani) | OpScale | Lead maintainer; all areas, security response |
 | Moji Taleghani | [@mojitaleghani](https://github.com/mojitaleghani) | OpScale | Maintainer |
 | manawenuz | [@manawenuz](https://github.com/manawenuz) | Independent | Maintainer |
 

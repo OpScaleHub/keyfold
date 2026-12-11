@@ -4,6 +4,8 @@
 
 - CNCF: Keyfold applied to the Sandbox ([cncf/sandbox#565](https://github.com/cncf/sandbox/issues/565)); the roadmap and the application record link it.
 
+- Artifact Hub: the chart has the Official badge as well as Verified Publisher ([artifacthub/hub#4969](https://github.com/artifacthub/hub/issues/4969)). Outreach material for the Sandbox application is in [docs/cncf/outreach/](docs/cncf/outreach/).
+
 - Release: the controller image cross-compiles for arm64 instead of
   building under QEMU emulation, and reuses a build cache. The image job
   took about 20 minutes per release, almost all of it compiling arm64 Go

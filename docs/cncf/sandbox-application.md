@@ -28,7 +28,7 @@ blocked on something only the maintainers can do.
 | More than one maintainer | 🟡 | Three maintainers since December 2026 all contributing as individuals (OpScaleHub is only the GitHub organisation name, not a company) ([MAINTAINERS.md](../../MAINTAINERS.md)). Most contributions still come from the lead maintainer, so active review by the new maintainers needs to show in the history |
 | Adopters | 🟡 | Maintainer-operated: [HVO case study](../case-studies/hvo.md), with drill evidence. Independent adopters are still needed |
 | Project presentation | 🟡 | A short talk or recorded demo (a CNCF TAG Security session works well) |
-| Artifact Hub listing | ✅ | [Listed](https://artifacthub.io/packages/helm/keyfold/keyfold) under the opscalehub organisation, Verified Publisher; Official badge requested in [artifacthub/hub#4969](https://github.com/artifacthub/hub/issues/4969) |
+| Artifact Hub listing | ✅ | [Listed](https://artifacthub.io/packages/helm/keyfold/keyfold) under the opscalehub organisation, Verified Publisher and Official badges, granted in [artifacthub/hub#4969](https://github.com/artifacthub/hub/issues/4969) |
 | Cloud Native Landscape entry | ✅ | Not listed yet, which the form accepts: the landscape lists projects at about 300 stars or on CNCF acceptance. Entry and outlined SVG logo ready in [landscape.md](landscape.md) |
 | General Technical Review, Day 0 | ✅ | [general-technical-review.md](general-technical-review.md) |
 | Trademark and accounts transfer | ✅ | Maintainers agree to transfer the name, repository, domain and accounts (2026-12-06). Trademark search: see below |

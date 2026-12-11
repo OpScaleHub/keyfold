@@ -174,6 +174,8 @@ because NotebookLM bases the script on them:**
 > Cluster B in pink and the payload in teal. Commands appear on screen in a
 > monospace font exactly as written here.
 
+The landing-page video (`docs/assets/video/keyfold-explainer.mp4`) is the v2 render, cut at 81.8 s to drop the Gemini Notebook end card.
+
 **Check before publishing:** listen to scene 5 and the last 10 seconds. If
 anything on the "never say" list appears, regenerate it: don't patch it with
 edits.

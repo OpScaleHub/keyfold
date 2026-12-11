@@ -24,7 +24,8 @@ Sealed Secrets, SOPS, External Secrets Operator, Vault/OpenBao and git-crypt.
   cluster or key lost; key compromised; no cluster at all.
 - [Troubleshooting](guides/troubleshooting.md) — real error messages and fixes.
 - [Security self-assessment](security/self-assessment.md) and [external audit scope](security/audit-scope.md) — for reviewers and the CNCF.
-- [CNCF Sandbox application draft](cncf/sandbox-application.md) — readiness checklist and draft answers.
+- [CNCF Sandbox application](cncf/sandbox-application.md) — submitted as [cncf/sandbox#565](https://github.com/cncf/sandbox/issues/565); readiness checklist and answers.
+- [Outreach kit](cncf/outreach/) — intro-video brief and the adopter and contributor plan.
 - [Upgrading](../UPGRADING.md) — compatibility contract and the migration from
   the pre-rename names.
 

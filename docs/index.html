@@ -199,7 +199,12 @@ recipients
         <h2>Every change is one command — and says what it changes</h2>
         <p class="lede">Only an existing recipient can grant access: a new cluster's public key alone can never add itself.</p>
       </div>
-      <div class="table-wrap">
+      <div class="lifecycle-media" style="display:flex;flex-wrap:wrap;gap:var(--sp-4);align-items:flex-start">
+      <figure style="flex:0 0 240px;margin:0">
+        <video src="assets/video/add-a-cluster.mp4" poster="assets/video/add-a-cluster.jpg" controls playsinline preload="none" width="240" height="427" style="width:240px;height:auto;border-radius:8px;display:block" aria-describedby="add-a-cluster-caption"></video>
+        <figcaption id="add-a-cluster-caption" style="font-size:.85rem;margin-top:var(--sp-1)">One minute: adding a cluster rewraps a small key. The encrypted value never changes.</figcaption>
+      </figure>
+      <div class="table-wrap" style="flex:1 1 420px;min-width:0">
         <table>
           <thead><tr><th>When</th><th>Run (as an existing recipient)</th><th>What changes</th></tr></thead>
           <tbody>
@@ -210,6 +215,7 @@ recipients
             <tr><td>No cluster left</td><td><code>keyfold unseal -f db.yaml</code> with any recipient key</td><td>Nothing — values printed to stdout.</td></tr>
           </tbody>
         </table>
+      </div>
       </div>
       <p class="lede" style="margin-top:var(--sp-3)">Runbooks: <a class="footnote-link" href="https://github.com/OpScaleHub/keyfold/blob/main/docs/architecture/multi-cluster.md" target="_blank" rel="noopener">multi-cluster</a> · <a class="footnote-link" href="https://github.com/OpScaleHub/keyfold/blob/main/docs/security/recipient-lifecycle.md" target="_blank" rel="noopener">recipient lifecycle</a> · <a class="footnote-link" href="https://github.com/OpScaleHub/keyfold/blob/main/docs/security/disaster-recovery.md" target="_blank" rel="noopener">disaster recovery</a>.</p>
     </div>

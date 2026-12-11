@@ -94,3 +94,88 @@ AI-generated terminal footage often contains invented commands. Record the
 real commands from the README "How it looks" section with `asciinema` or
 `vhs` on a kind cluster, and give the generator only the narration and
 diagram scenes.
+
+---
+
+## NotebookLM Video Overview: steering prompt (v2)
+
+The first render (December 2026) ended by suggesting that removing a
+cluster's key "instantly" cuts off its access. That contradicts ADR-0004, so
+the clip on the landing page stops before that scene. Use this version for
+any new render.
+
+**Sources to load into the notebook. Use only these and remove the rest,
+because NotebookLM bases the script on them:**
+
+1. `README.md`
+2. `docs/concepts.md` (the model, and "Removing someone is not revoking what they saw")
+3. `docs/adr/0004-rewrap-is-not-revocation.md`
+4. `docs/adr/0003-multi-recipient-envelope.md`
+5. `docs/security/threat-model.md`
+6. `docs/research/resilience-recovery/executive-summary.md`
+
+**Steering prompt (paste it into the "customise" box):**
+
+> Make a 2 to 2½ minute explainer, in landscape 16:9, for platform engineers
+> who already use Kubernetes and GitOps. The subject is **how Keyfold shares
+> one secret across several clusters without re-encrypting it, and exactly
+> what happens when access is added or removed.** Use only the sources. Keep
+> the tone calm and precise, with no hype.
+>
+> **1. Problem (about 20 s).** Many setups depend on one key held inside one
+> cluster. If that cluster is lost, the encrypted secrets in Git cannot be
+> read any more. Don't name or criticise other projects.
+>
+> **2. Envelope (about 30 s).** Each secret's values are encrypted once with
+> a random content key. That small key is then wrapped separately to each
+> recipient: every cluster's controller, the operators, and an offline
+> recovery key. Any **one** recipient can decrypt on its own. Show one locked
+> payload with several small wrapped-key cards under it.
+>
+> **3. Adding a cluster (about 30 s).** `keyfold recipients add` wraps the
+> *same* content key for Cluster B. This is a **rewrap**: the encrypted
+> values do not change, and the Git diff adds one recipient. Only an existing
+> recipient can do this; a new cluster's public key cannot add itself.
+>
+> **4. Recovery (about 20 s).** Even with every cluster gone, the repository
+> plus any one remaining key (for example the offline recovery key) reads
+> every secret back with `keyfold unseal`. Mention the recoverability study:
+> on two separately operated clusters, every test secret was recovered from
+> Git and matched exactly.
+>
+> **5. Removing access, stated exactly (about 35 s).** This is the most
+> important scene. Narrate these three steps in this order:
+> - "`recipients remove` stops that recipient from opening **future**
+>   versions."
+> - "But Git keeps every earlier version, still wrapped to them, and they
+>   may already have read the values. Removing a recipient does not undo
+>   that."
+> - "`keyfold rekey` replaces the content key, so a key they kept no longer
+>   opens the current version. If a key **leaked**, rotate the secret at its
+>   source. That is the only step that protects a value someone has already
+>   seen."
+>
+>   Visual: the removed recipient's wrapped-key card disappears while the
+>   payload **stays** locked. For the leak, show the value itself being
+>   replaced. Never show the payload fading away or "locking someone out".
+>
+> **6. Close (about 10 s).** "Loss is cheap. A leak is not." Then
+> "Open source, Apache-2.0, applied to the CNCF Sandbox", and
+> github.com/OpScaleHub/keyfold on screen. End on that card, not on a blank
+> or loading frame.
+>
+> **Never say or imply:** "instantly", "revoke" or "revoked", "cuts off
+> access", "locks them out", "the payload never changes" (true for a rewrap
+> only: a rekey re-encrypts every value), "a CNCF project" (say "applied to
+> the CNCF Sandbox"), "uses a vault or cloud KMS", "the controller pulls
+> from Git" (it never clones a repository), or "unbreakable" and similar.
+>
+> **Visual style:** the hand-drawn whiteboard look, with Cluster A in blue,
+> Cluster B in pink and the payload in teal. Commands appear on screen in a
+> monospace font exactly as written here.
+
+The landing-page video (`docs/assets/video/keyfold-explainer.mp4`) is the v2 render, cut at 81.8 s to drop the Gemini Notebook end card.
+
+**Check before publishing:** listen to scene 5 and the last 10 seconds. If
+anything on the "never say" list appears, regenerate it: don't patch it with
+edits.

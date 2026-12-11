@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Site: a one-minute video next to the cluster-lifecycle table on the landing page shows how adding a cluster rewraps only a small key (`docs/assets/video/`).
+- Site: an 80-second explainer next to the cluster-lifecycle table on the landing page covers sharing a secret across clusters, recovery, and what removing a key does and does not undo (`docs/assets/video/`).
 
 - Dependencies: `golang.org/x/crypto` 0.60.0 and `golang.org/x/net` 0.63.0 (#222); release workflow actions `softprops/action-gh-release` v3.0.5 and `sigstore/cosign-installer` v4.1.4 (#223).
 

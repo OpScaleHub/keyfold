@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Site: a one-minute video next to the cluster-lifecycle table on the landing page shows how adding a cluster rewraps only a small key (`docs/assets/video/`).
+
 - Dependencies: `golang.org/x/crypto` 0.60.0 and `golang.org/x/net` 0.63.0 (#222); release workflow actions `softprops/action-gh-release` v3.0.5 and `sigstore/cosign-installer` v4.1.4 (#223).
 
 - CNCF: Keyfold applied to the Sandbox ([cncf/sandbox#565](https://github.com/cncf/sandbox/issues/565)); the roadmap and the application record link it.

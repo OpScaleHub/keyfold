@@ -1,0 +1,45 @@
+name: CI retry
+
+# Reruns a CI run once when a job never got a runner (GitHub reports
+# "The job was not acquired by Runner" and cancels it, mostly macOS arm64
+# under capacity limits). A job that ran and failed is never retried.
+# Runs in the base repository with no checkout, so pull-request code is
+# never executed with this token.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    name: Retry jobs that never got a runner
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # rerun failed jobs
+      checks: read # read the "not acquired" annotations
+    steps:
+      - name: Rerun if a job was never acquired
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -eu
+          failed=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "failure") | .name')
+          if [ -n "$(printf '%s' "$failed" | grep -vx 'CI status' || true)" ]; then
+            echo "a job ran and failed; not retrying:"; echo "$failed"; exit 0
+          fi
+          for id in $(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion == "cancelled") | .id'); do
+            if gh api "repos/$GH_REPO/check-runs/$id/annotations" --jq '.[].message' \
+                | grep -q 'was not acquired by Runner'; then
+              echo "job $id never got a runner; rerunning the failed jobs once"
+              gh run rerun "$RUN_ID" --failed
+              exit 0
+            fi
+          done
+          echo "no unacquired jobs; nothing to do"

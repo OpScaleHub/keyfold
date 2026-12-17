@@ -13,6 +13,12 @@
 
 ### Changed
 
+- **CI: the merge gate fails unless every test job passed or was skipped**
+  (#232). A macOS job that never got a runner was reported as "abandoned"
+  and let through untested.
+- **CI: macOS jobs that never get a runner are retried once**, macOS is
+  pinned to `macos-26`, and the push to main after a merge-queue merge
+  rebuilds on Linux only instead of repeating the full matrix.
 - **Dependencies: Kubernetes libraries 0.37.4 and golang.org/x/crypto 0.61.0**
   (#228, #229).
 - **Release workflow: action-gh-release v3.0.6** (#230).

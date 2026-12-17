@@ -31,9 +31,13 @@ involved. There is no long-lived signing key to hand over.
 2. Tag `main` and push:
    ```bash
    git checkout main && git pull
-   git tag -a vX.Y.Z -m "vX.Y.Z"
+   git tag -s vX.Y.Z -m "vX.Y.Z"
+   git tag -v vX.Y.Z
    git push origin vX.Y.Z
    ```
+   Sign the tag with your GPG key (`-s`), the same key that signs your
+   commits, so anyone can check who cut the release. Upload the public key
+   to your GitHub account so the tag shows as Verified.
    The workflow uses the *Unreleased* section, as it is at the tag, for the
    GitHub release notes.
 3. The next PR that touches the CHANGELOG renames that section to

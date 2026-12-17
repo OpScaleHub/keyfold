@@ -317,10 +317,16 @@ jobs:
           echo "test:  ${{ needs.test.result }}"
           echo "chart: ${{ needs.chart.result }}"
           echo "e2e:   ${{ needs.e2e.result }}"
+          # Allow-list, not deny-list: a macOS leg GitHub could not find a
+          # runner for reported "abandoned", which the old failure/cancelled
+          # check let through untested.
           for r in "${{ needs.test.result }}" "${{ needs.chart.result }}" "${{ needs.e2e.result }}"; do
-            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then
-              echo "a required job did not succeed"
-              exit 1
-            fi
+            case "$r" in
+              success|skipped) ;;
+              *) echo "a required job did not succeed: $r"; exit 1 ;;
+            esac
           done
+          if [ "${{ needs.changes.result }}" != "success" ]; then
+            echo "change detection did not succeed: ${{ needs.changes.result }}"; exit 1
+          fi
           echo "ok"

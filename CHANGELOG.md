@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Security
+
+- **Controller image rebuilt with current Debian and Go security fixes.**
+  The base images are refreshed (Go 1.27.5), and the build now installs
+  Debian security updates published after the base image was made. This
+  clears the fixable critical and high findings Artifact Hub reported for
+  v0.12.14.
+- **CodeQL action v4.39.7**, which fixes GHSA-r4rr-x8p7-qv2x (CI only).
+
+### Changed
+
+- **Dependencies: Kubernetes libraries 0.37.4 and golang.org/x/crypto 0.61.0**
+  (#228, #229).
+- **Release workflow: action-gh-release v3.0.6** (#230).
+
+## v0.12.14 — 2026-12-11
+
 - Site: an 80-second explainer next to the cluster-lifecycle table on the landing page covers sharing a secret across clusters, recovery, and what removing a key does and does not undo (`docs/assets/video/`).
 
 - Dependencies: `golang.org/x/crypto` 0.60.0 and `golang.org/x/net` 0.63.0 (#222); release workflow actions `softprops/action-gh-release` v3.0.5 and `sigstore/cosign-installer` v4.1.4 (#223).
@@ -9,6 +26,8 @@
 - CNCF: Keyfold applied to the Sandbox ([cncf/sandbox#565](https://github.com/cncf/sandbox/issues/565)); the roadmap and the application record link it.
 
 - Artifact Hub: the chart has the Official badge as well as Verified Publisher ([artifacthub/hub#4969](https://github.com/artifacthub/hub/issues/4969)). Outreach material for the Sandbox application is in [docs/cncf/outreach/](docs/cncf/outreach/).
+
+## v0.12.13 — 2026-12-06
 
 - Release: the controller image cross-compiles for arm64 instead of
   building under QEMU emulation, and reuses a build cache. The image job
@@ -18,6 +37,8 @@
   domain and accounts; the application draft records that and the trademark
   search. New `docs/cncf/landscape.md` (Cloud Native Landscape entry) and
   outlined SVG logos in `docs/assets/brand/`.
+
+## v0.12.12 — 2026-12-06
 
 - CNCF Sandbox readiness: `MAINTAINERS.md` uses the columns the application
   form requires (Name, GitHub ID, Company/Organization), with each

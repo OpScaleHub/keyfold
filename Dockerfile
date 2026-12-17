@@ -5,7 +5,7 @@
 # The build stage runs on the builder's own platform and cross-compiles
 # (pure Go, CGO off): building arm64 under QEMU emulation took ~20 minutes
 # per release; cross-compiling takes about one.
-FROM --platform=$BUILDPLATFORM golang:1.27-bookworm@sha256:69a7b9788769bec032d238959b61854e9ae87f57be9029ec04e9885fabf99195 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS build
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -25,8 +25,11 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=
 # -- so this can't be a from-scratch/distroless-static image. The
 # controller never clones a repository, so neither git nor an SSH client
 # is needed here at all.
-FROM debian:bookworm-slim@sha256:3783cc01769c7b2b1b83a5c5ad96c815348e28ed7da68e2e3687004faa906251
-RUN apt-get update && apt-get install -y --no-install-recommends \
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+# The upgrade picks up Debian security fixes published after the base image
+# was built; Artifact Hub scans and reports on the packages in this image.
+RUN apt-get update && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends \
         gnupg \
         ca-certificates \
     && rm -rf /var/lib/apt/lists/*

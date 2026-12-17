@@ -13,6 +13,9 @@
 
 ### Changed
 
+- **Releases are immutable.** The release is built as a draft and published
+  only once binaries, SBOM, image and chart all shipped; from then on its tag
+  and assets cannot change, and GitHub attests it (`gh release verify`).
 - **CI: the merge gate fails unless every test job passed or was skipped**
   (#232). A macOS job that never got a runner was reported as "abandoned"
   and let through untested.

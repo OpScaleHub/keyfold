@@ -10,7 +10,7 @@ a patch or a minor release, and what is supported) is in
 Pushing a tag `vX.Y.Z` runs [release.yml](../../.github/workflows/release.yml),
 which:
 
-1. creates the GitHub release once, with the CHANGELOG's *Unreleased* section as its notes;
+1. creates the GitHub release once, as a draft, with the CHANGELOG's *Unreleased* section as its notes;
 2. builds the CLIs (linux, darwin, windows) and the controller binary;
 3. attaches `.sha256` checksums, SLSA provenance (also as
    `provenance-*.sigstore.json` bundles) and an SPDX SBOM;
@@ -18,6 +18,9 @@ which:
    attaches provenance and SBOM attestations;
 5. packages the Helm chart at the tag's version (`Chart.yaml`'s version is a
    placeholder), pushes it to GHCR as OCI, and signs it.
+6. publishes the release once all of the above succeeded. The repository has
+   GitHub's immutable releases on: from that point the tag and assets cannot
+   change, and GitHub attaches a release attestation.
 
 No secrets beyond the workflow's own `GITHUB_TOKEN` and OIDC identity are
 involved. There is no long-lived signing key to hand over.
@@ -47,6 +50,8 @@ involved. There is no long-lived signing key to hand over.
    gh release view vX.Y.Z
    gh release download vX.Y.Z -p 'keyfold-linux-amd64*' -p 'provenance-linux-amd64.sigstore.json'
    gh attestation verify keyfold-linux-amd64 --repo OpScaleHub/keyfold
+   gh release verify vX.Y.Z
+   gh release verify-asset vX.Y.Z keyfold-linux-amd64
    cosign verify ghcr.io/opscalehub/keyfold-controller:vX.Y.Z \
      --certificate-identity-regexp 'https://github.com/OpScaleHub/keyfold/' \
      --certificate-oidc-issuer https://token.actions.githubusercontent.com
@@ -56,7 +61,9 @@ involved. There is no long-lived signing key to hand over.
 
 ## If something fails
 
-- Re-running the failed job is safe. Release creation is idempotent and
-  uploads overwrite.
+- Re-running the failed job is safe while the release is still a draft.
+  Release creation is idempotent and uploads overwrite.
+- Once published, a release is immutable. A broken release is fixed with a
+  new patch version, never by replacing assets.
 - Never move or reuse a published tag. Fix forward with a new patch version,
   and edit the old release's notes to point at it.

@@ -37,6 +37,9 @@ jobs:
             echo "Refusing: tag '$VERSION' doesn't match vX.Y.Z or vX.Y.Z-suffix" >&2
             exit 1
           fi
+          # Created as a draft: the repository has immutable releases on, so
+          # a published release's assets can no longer change. publish-release
+          # publishes it once every asset is attached.
           if gh release view "$VERSION" >/dev/null 2>&1; then
             echo "release $VERSION already exists"
           else
@@ -45,9 +48,9 @@ jobs:
             # Falls back to GitHub's generated notes if the section is empty.
             awk '/^## Unreleased/{f=1;next} f&&/^## /{exit} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
             if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
-              gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+              gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --draft
             else
-              gh release create "$VERSION" --verify-tag --title "$VERSION" --generate-notes
+              gh release create "$VERSION" --verify-tag --title "$VERSION" --generate-notes --draft
             fi
           fi
 
@@ -153,20 +156,20 @@ jobs:
       - name: Save provenance bundle
         run: cp "${{ steps.attest.outputs.bundle-path }}" "provenance-${{ matrix.goos }}-${{ matrix.goarch }}.sigstore.json"
 
-      - name: Upload Release Asset
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
-        if: startsWith(github.ref, 'refs/tags/')
-        with:
-          files: |
-            ${{ env.ASSET_PATH }}
-            ${{ env.ASSET_PATH }}.sha256
-            ${{ env.KUBECTL_ASSET_PATH }}
-            ${{ env.KUBECTL_ASSET_PATH }}.sha256
-            ${{ env.SEAL_ASSET_PATH }}
-            ${{ env.SEAL_ASSET_PATH }}.sha256
-            provenance-${{ matrix.goos }}-${{ matrix.goarch }}.sigstore.json
-          # The create-release job has already made the release; this
-          # only uploads to it.
+      # gh rather than an upload action: it finds the draft release by tag.
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ github.ref_name }}
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          gh release upload "$VERSION" --clobber \
+            "$ASSET_PATH" "$ASSET_PATH.sha256" \
+            "$KUBECTL_ASSET_PATH" "$KUBECTL_ASSET_PATH.sha256" \
+            "$SEAL_ASSET_PATH" "$SEAL_ASSET_PATH.sha256" \
+            "provenance-$GOOS-$GOARCH.sigstore.json"
 
   # keyfold-controller: Linux only, matching the container image's own
   # linux/amd64+arm64 platform set. Its real, supported distribution
@@ -228,35 +231,50 @@ jobs:
       - name: Save provenance bundle
         run: cp "${{ steps.attest.outputs.bundle-path }}" "provenance-controller-linux-${{ matrix.goarch }}.sigstore.json"
 
-      - name: Upload Release Asset
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
-        if: startsWith(github.ref, 'refs/tags/')
-        with:
-          files: |
-            ${{ env.CONTROLLER_ASSET_PATH }}
-            ${{ env.CONTROLLER_ASSET_PATH }}.sha256
-            provenance-controller-linux-${{ matrix.goarch }}.sigstore.json
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ github.ref_name }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          gh release upload "$VERSION" --clobber \
+            "$CONTROLLER_ASSET_PATH" "$CONTROLLER_ASSET_PATH.sha256" \
+            "provenance-controller-linux-$GOARCH.sigstore.json"
 
   # One SPDX SBOM of the module graph, attached to the release. The
   # container images carry their own (finer-grained) SBOM attestation from
-  # the build-push step below. sbom-action auto-attaches to the release on
-  # a tag push.
+  # the build-push step below.
   sbom:
     name: Generate release SBOM
     needs: create-release
     runs-on: ubuntu-latest
     permissions:
       contents: write # attach the SBOM asset to the release
-      actions: read # sbom-action downloads its own artifact to attach it; without this, "Not Found"
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Generate + attach SBOM
+        with:
+          persist-credentials: false
+
+      # sbom-action's own release upload looks the release up by tag, which
+      # does not find a draft, so gh attaches the file instead.
+      - name: Generate SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: .
-          artifact-name: keyfold-sbom.spdx.json
+          format: spdx-json
+          output-file: keyfold-sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Attach SBOM
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ github.ref_name }}
+        run: gh release upload "$VERSION" --clobber keyfold-sbom.spdx.json
 
   docker-release-controller:
     name: Build & push keyfold-controller image
@@ -377,3 +395,25 @@ jobs:
 
       - name: Sign chart (keyless)
         run: cosign sign --yes "$CHART_REF"
+
+  # Publish last: with immutable releases on, assets are locked from this
+  # point, and GitHub adds its own release attestation. The release only
+  # appears once binaries, SBOM, image and chart all shipped.
+  publish-release:
+    name: Publish release
+    needs: [build-and-release, build-and-release-controller, sbom, docker-release-controller, chart-release-controller]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          if [ "$(gh release view "$VERSION" --json isDraft -q .isDraft)" = "true" ]; then
+            gh release edit "$VERSION" --draft=false --latest
+          else
+            echo "release $VERSION is already published"
+          fi

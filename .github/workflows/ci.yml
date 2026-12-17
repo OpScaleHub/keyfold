@@ -53,8 +53,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # The merge queue has already tested the exact merge commit on every
+        # OS, so the push to main after it only rebuilds on Linux.
+        # macos-26 is pinned rather than macos-latest, so an image change
+        # cannot arrive unannounced. When GitHub has no macOS runner, the job
+        # is "abandoned"; ci-retry.yml reruns it once.
+        os: ${{ github.event_name == 'push' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest", "macos-26", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -249,7 +255,8 @@ jobs:
     # Pod Security restricted install, the Kubernetes example, webhook,
     # self-heal, ciphertext binding, recovery-key rewrap, sealing UI, metrics.
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # Not on the push to main: the merge queue ran it on the same commit.
+    if: needs.changes.outputs.code == 'true' && github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -312,21 +319,18 @@ jobs:
     needs: [changes, test, chart, e2e]
     runs-on: ubuntu-latest
     steps:
-      - name: Check results
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Gate self-test
+        # The gate must reject every result except success and skipped,
+        # including "abandoned" (no runner) and "cancelled".
         run: |
-          echo "test:  ${{ needs.test.result }}"
-          echo "chart: ${{ needs.chart.result }}"
-          echo "e2e:   ${{ needs.e2e.result }}"
-          # Allow-list, not deny-list: a macOS leg GitHub could not find a
-          # runner for reported "abandoned", which the old failure/cancelled
-          # check let through untested.
-          for r in "${{ needs.test.result }}" "${{ needs.chart.result }}" "${{ needs.e2e.result }}"; do
-            case "$r" in
-              success|skipped) ;;
-              *) echo "a required job did not succeed: $r"; exit 1 ;;
-            esac
+          for r in success skipped; do hack/ci-gate.sh "$r" success success success >/dev/null || { echo "gate rejected $r"; exit 1; }; done
+          for r in failure cancelled abandoned ""; do
+            if hack/ci-gate.sh "$r" success success success >/dev/null; then echo "gate accepted '$r'"; exit 1; fi
           done
-          if [ "${{ needs.changes.result }}" != "success" ]; then
-            echo "change detection did not succeed: ${{ needs.changes.result }}"; exit 1
-          fi
-          echo "ok"
+          if hack/ci-gate.sh success success success failure >/dev/null; then echo "gate accepted failed change detection"; exit 1; fi
+          echo "gate self-test ok"
+      - name: Check results
+        run: hack/ci-gate.sh "${{ needs.test.result }}" "${{ needs.chart.result }}" "${{ needs.e2e.result }}" "${{ needs.changes.result }}"

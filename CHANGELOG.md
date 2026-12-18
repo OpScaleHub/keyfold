@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.12.15 — 2026-12-18
+
 ### Security
 
 - **Controller image rebuilt with current Debian and Go security fixes.**

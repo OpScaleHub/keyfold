@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Dependencies: `golang.org/x/crypto` 0.62.0 and `golang.org/x/net` 0.65.0 (#237).
+- CI: fixed the release-time Helm chart annotation check so code PRs no longer fail after a release cut when *Unreleased* is empty (#238). Dependabot now ignores the Kubernetes 0.38.0 bump while controller-runtime is still on structured-merge-diff/v6 (#236).
+
 ## v0.12.15 — 2026-12-18
 
 ### Security

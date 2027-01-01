@@ -29,6 +29,17 @@ updates:
         exclude-patterns:
           - "k8s.io/*"
           - "sigs.k8s.io/*"
+    # k8s.io/apimachinery v0.38.0 switched to structured-merge-diff/v7 while
+    # controller-runtime v0.25.3 (latest) is still on v6, so the 0.38.0 bump
+    # cannot compile. Remove these ignores once controller-runtime supports
+    # Kubernetes 0.38 and upgrade the whole stack deliberately.
+    ignore:
+      - dependency-name: "k8s.io/api"
+        versions: ["0.38.0"]
+      - dependency-name: "k8s.io/apimachinery"
+        versions: ["0.38.0"]
+      - dependency-name: "k8s.io/client-go"
+        versions: ["0.38.0"]
 
   # Base-image digests in the Dockerfiles.
   - package-ecosystem: docker
